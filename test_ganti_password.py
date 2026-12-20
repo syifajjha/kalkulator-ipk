@@ -50,6 +50,13 @@ def siapkan_database_lama() -> None:
         "INSERT INTO mahasiswa VALUES ('L300260111','Legacy Mhs','legacypw')")
     conn.execute(
         "INSERT INTO dosen VALUES ('dosenlama','Dosen Legacy','dosenlama')")
+    # Akun demo versi lama yang harus dibersihkan otomatis
+    conn.execute(
+        "INSERT INTO mahasiswa (nim, nama, password_hash) VALUES (?, ?, ?)",
+        ("L300260046", "Aisyah Syifa Kusumastuti", sha("L300260046")))
+    conn.execute(
+        "INSERT INTO nilai (nim, semester, mata_kuliah, sks, nilai) "
+        "VALUES ('L300260046', 1, 'Demo', 3, 'A')")
     conn.commit()
     conn.close()
 
@@ -118,6 +125,13 @@ def main() -> int:
     at = jalan(AppTest.from_file(str(KERJA / "app.py"), default_timeout=60))
     semua_teks = " ".join(m.value for m in at.markdown)
     cek("halaman login tampil", at.session_state["user"] is None)
+    cek("akun demo versi lama otomatis dibersihkan",
+        sqlite3.connect(DB).execute(
+            "SELECT COUNT(*) FROM mahasiswa WHERE nim = 'L300260046'"
+        ).fetchone()[0] == 0
+        and sqlite3.connect(DB).execute(
+            "SELECT COUNT(*) FROM nilai WHERE nim = 'L300260046'"
+        ).fetchone()[0] == 0)
     cek("tidak ada akun demo dosen123", "dosen123" not in semua_teks)
     cek("tidak ada akun demo L300260046", "L300260046" not in semua_teks)
     label_tombol = [b.label for b in at.button]
@@ -190,7 +204,15 @@ def main() -> int:
     jalan(at)
     cek("password lama tidak bisa dipakai lagi",
         at.session_state["user"] is None
-        and "NIM atau password salah" in teks(at.error))
+        and "Password salah" in teks(at.error))
+
+    at.text_input(key="login_nim").set_value("L300299999")
+    at.text_input(key="login_pw_mhs").set_value("apa-saja")
+    tombol(at, "Masuk sebagai Mahasiswa").click()
+    jalan(at)
+    cek("NIM tak terdaftar dapat pesan yang jelas",
+        at.session_state["user"] is None
+        and "NIM belum terdaftar" in teks(at.error), teks(at.error))
 
     at.text_input(key="login_nim").set_value("L300260111")
     at.text_input(key="login_pw_mhs").set_value("baru12345")

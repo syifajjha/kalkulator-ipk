@@ -122,6 +122,22 @@ Database asli tidak disentuh.
 > Untuk pemakaian nyata, simpan nilai di database cloud (Supabase/Postgres) atau
 > Google Sheets, atau rutin unduh CSV sebagai backup.
 
+### Akun tiba-tiba "NIM belum terdaftar" / password salah setelah deploy
+
+Penyebab paling umum: app baru saja **reboot/redeploy**, sehingga database
+lokal Streamlit Cloud (akun + nilai) ter-reset. Solusinya daftar ulang setelah
+deploy selesai. Pesan login sekarang membedakan:
+
+- **NIM/username belum terdaftar** → akun tidak ada (daftar ulang / cek jenis akun).
+- **Password salah untuk NIM tersebut** → akun ada, password keliru (pakai tab
+  *Lupa Password*).
+
+Akun demo lama (`L300260046/47/48` dengan password = NIM) otomatis dibersihkan
+saat aplikasi mulai, jadi NIM tersebut bebas dipakai pemiliknya.
+
+Kalau akun harus **permanen** (tidak hilang saat restart), butuh database
+eksternal (Supabase/Neon/Postgres).
+
 ## Versi lain
 
 - `app_v1_kalkulator_ipk.py` — versi awal (kalkulator IPK tanpa login), arsip.

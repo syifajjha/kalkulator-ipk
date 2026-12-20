@@ -178,6 +178,21 @@ def siapkan_database() -> bool:
             if "jawaban_hash" not in kolom:
                 conn.execute(
                     f"ALTER TABLE {tabel} ADD COLUMN jawaban_hash TEXT")
+
+        # Bersihkan akun demo versi lama (password = NIM) yang mungkin masih
+        # tersisa di database, supaya NIM tersebut bisa dipakai pemiliknya.
+        for nim, nama in (
+            ("L300260046", "Aisyah Syifa Kusumastuti"),
+            ("L300260047", "Budi Santoso"),
+            ("L300260048", "Citra Dewi"),
+        ):
+            cur = conn.execute(
+                "DELETE FROM mahasiswa WHERE nim = ? AND nama = ? "
+                "AND password_hash = ?",
+                (nim, nama, hash_password(nim)),
+            )
+            if cur.rowcount:
+                conn.execute("DELETE FROM nilai WHERE nim = ?", (nim,))
     return True
 
 
@@ -385,6 +400,16 @@ def reset_password_dengan_jawaban(peran: str, id_user: str, jawaban: str,
             (hash_password(password_baru), id_user),
         )
     return True
+
+
+def akun_ada(peran: str, id_user: str) -> bool:
+    """True bila akun dengan NIM/username tersebut terdaftar."""
+    tabel, kolom = AKUN_TABEL[peran]
+    with koneksi() as conn:
+        row = conn.execute(
+            f"SELECT 1 FROM {tabel} WHERE {kolom} = ?", (id_user,)
+        ).fetchone()
+    return row is not None
 
 
 # ---------------------------------------------------------------------------
@@ -659,12 +684,19 @@ def halaman_login() -> None:
             masuk = st.form_submit_button("Masuk sebagai Mahasiswa",
                                           type="primary", width="stretch")
         if masuk:
+            nim = nim.strip().upper()
             data = login_mahasiswa(nim, pw)
             if data:
                 st.session_state.user = {"role": "mahasiswa", **data}
                 st.rerun()
+            elif akun_ada("mahasiswa", nim):
+                st.error("❌ Password salah untuk NIM tersebut. Coba lagi, "
+                         "atau pakai tab *Lupa Password*.")
             else:
-                st.error("❌ NIM atau password salah.")
+                st.error("❌ NIM belum terdaftar. Daftar dulu di tab "
+                         "*Daftar Mahasiswa*. Kalau kamu yakin sudah pernah "
+                         "daftar, kemungkinan data aplikasi ter-reset saat "
+                         "app restart — silakan daftar ulang.")
 
     with tab_dosen:
         with st.form("form_login_dosen"):
@@ -679,8 +711,14 @@ def halaman_login() -> None:
             if data:
                 st.session_state.user = {"role": "dosen", **data}
                 st.rerun()
+            elif akun_ada("dosen", username.strip().lower()):
+                st.error("❌ Password salah untuk username tersebut. Coba "
+                         "lagi, atau pakai tab *Lupa Password*.")
             else:
-                st.error("❌ Username atau password dosen salah.")
+                st.error("❌ Username dosen belum terdaftar. Daftar dulu di "
+                         "tab *Daftar Dosen*. Kalau kamu yakin sudah pernah "
+                         "daftar, kemungkinan data aplikasi ter-reset saat "
+                         "app restart — silakan daftar ulang.")
         st.caption("Akun dosen tersimpan di database. Lupa password? Buka "
                    "menu **🔑 Lupa password dosen** di bawah.")
 
