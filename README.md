@@ -13,7 +13,8 @@ Nilai & akun disimpan di database SQLite (`data_ipk.db`, dibuat otomatis).
 
 **Tidak ada akun demo.** Semua akun dibuat sendiri oleh penggunanya:
 
-- **Mahasiswa** mendaftar di tab *Daftar Mahasiswa* (NIM, nama, password).
+- **Mahasiswa** mendaftar di tab *Daftar Mahasiswa* (NIM, nama, password,
+  pertanyaan keamanan + jawaban).
 - **Dosen** mendaftar di tab *Daftar Dosen*. Akun dosen **pertama** bisa dibuat
   tanpa kode; akun dosen berikutnya butuh **kode akses** `KODE_DOSEN`
   (isi lewat *secrets* Streamlit atau environment variable). Bila `KODE_DOSEN`
@@ -21,14 +22,20 @@ Nilai & akun disimpan di database SQLite (`data_ipk.db`, dibuat otomatis).
 - **Ganti password sendiri**: setiap pengguna (mahasiswa maupun dosen) membuka
   tab **🔑 Ganti Password** di dasbornya, lalu mengisi password lama, password
   baru, dan konfirmasi password baru. Tidak perlu menunggu dosen/admin.
-- **Lupa password dosen**: buka menu **🔑 Lupa password dosen** di tab
-  *Login Dosen*, isi username + password baru + `KODE_DOSEN`.
+  Di tab yang sama, **pertanyaan keamanan** bisa diatur/diganti (untuk akun
+  yang dibuat sebelum fitur ini ada).
+- **Lupa password sendiri**: buka tab **🔓 Lupa Password** di halaman login,
+  masukkan NIM/username, jawab pertanyaan keamanan, lalu tentukan password
+  baru. Tidak butuh email.
+- **Lupa password dosen** (cadangan): buka menu **🔑 Lupa password dosen** di
+  tab *Login Dosen*, isi username + password baru + `KODE_DOSEN`.
 - Dosen tetap bisa **mereset password mahasiswa** di tab *Data Mahasiswa* —
-  khusus untuk mahasiswa yang lupa password.
+  khusus untuk mahasiswa yang lupa password dan tidak bisa menjawab
+  pertanyaan keamanannya.
 
-Password disimpan sebagai **hash SHA-256** (bukan teks asli). Akun lama yang
-masih menyimpan password sebagai teks biasa otomatis dimigrasikan ke hash saat
-login berikutnya.
+Password disimpan sebagai **hash SHA-256** (bukan teks asli), begitu juga
+jawaban pertanyaan keamanan. Akun lama yang masih menyimpan password sebagai
+teks biasa otomatis dimigrasikan ke hash saat login berikutnya.
 
 ## Instalasi & menjalankan
 
@@ -70,7 +77,7 @@ ganti password sendiri.
    **💾 Simpan & Hitung IPK**. IPK langsung dihitung ulang dan tampil di tab
    *Nilai Saya*. Mengosongkan tabel = menghapus semua nilai milik sendiri.
 3. **🔑 Ganti Password** — ganti password mahasiswa sendiri (password lama +
-   password baru + konfirmasi).
+   password baru + konfirmasi) dan atur pertanyaan keamanan untuk lupa password.
 
 ## Pengujian otomatis (AppTest)
 
@@ -82,8 +89,9 @@ python test_ganti_password.py
 `test_ganti_password.py` menyalin `app.py` ke folder sementara, membuat database
 "versi lama" (password masih teks biasa), lalu menjalankan aplikasi dengan
 `streamlit.testing.v1.AppTest`. Yang diuji: tidak ada akun demo, migrasi
-password lama ke hash, tab Ganti Password untuk mahasiswa dan dosen, semua
-aturan validasi, dan flash message. Database asli tidak disentuh.
+password lama ke hash, tab Ganti Password untuk mahasiswa dan dosen, alur
+lupa password (pertanyaan keamanan), semua aturan validasi, dan flash message.
+Database asli tidak disentuh.
 
 ## Rumus
 

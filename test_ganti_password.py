@@ -64,6 +64,16 @@ def hash_tersimpan(tabel: str, kolom: str, nilai: str) -> str:
     return row[0]
 
 
+def pertanyaan_tersimpan(tabel: str, kolom: str, nilai: str):
+    conn = sqlite3.connect(DB)
+    row = conn.execute(
+        f"SELECT pertanyaan, jawaban_hash FROM {tabel} WHERE {kolom} = ?",
+        (nilai,),
+    ).fetchone()
+    conn.close()
+    return row if row else (None, None)
+
+
 def jalan(at: AppTest) -> AppTest:
     """Rerun app dan pastikan tidak ada exception."""
     at.run()
@@ -221,16 +231,150 @@ def main() -> int:
     cek("hash dosen berubah ke password baru",
         hash_tersimpan("dosen", "username", "dosenlama") == sha("dosenbaru1"))
 
-    # -- 8. Semua password di database sudah berupa hash -------------------
+    # -- 8. Daftar mahasiswa baru + pertanyaan keamanan --------------------
+    tombol(at, "🚪 Keluar").click()
+    jalan(at)
+    at.text_input(key="daftar_nim").set_value("L300260222")
+    at.text_input(key="daftar_nama").set_value("Mhs Baru")
+    at.text_input(key="daftar_pw").set_value("mhs12345")
+    at.text_input(key="daftar_pw2").set_value("mhs12345")
+    at.selectbox(key="daftar_q").select("Kota tempat lahir?")
+    at.text_input(key="daftar_ans").set_value("Bandung")
+    tombol(at, "Daftar sebagai Mahasiswa").click()
+    jalan(at)
+    cek("daftar mahasiswa berhasil + pertanyaan keamanan tersimpan",
+        "berhasil dibuat" in teks(at.success)
+        and pertanyaan_tersimpan("mahasiswa", "nim", "L300260222")[0]
+        == "Kota tempat lahir?")
+    cek("jawaban keamanan disimpan sebagai hash 64 hex",
+        len(pertanyaan_tersimpan("mahasiswa", "nim", "L300260222")[1]
+            or "") == 64)
+
+    # -- 9. Lupa password mahasiswa baru via pertanyaan keamanan -----------
+    at.radio(key="lupa_peran").set_value("Mahasiswa")
+    at.text_input(key="lupa_id").set_value("L300260222")
+    jalan(at)
+    cek("pertanyaan keamanan tampil di tab Lupa Password",
+        "Kota tempat lahir?" in teks(at.info), teks(at.info))
+
+    at.text_input(key="lupa_jawaban").set_value("Jakarta")
+    at.text_input(key="lupa_baru").set_value("resetmhs1")
+    at.text_input(key="lupa_ulang").set_value("resetmhs1")
+    tombol(at, "🔓 Reset password").click()
+    jalan(at)
+    cek("tolak jawaban keamanan salah",
+        "Jawaban pertanyaan keamanan salah" in teks(at.error), teks(at.error))
+    cek("jawaban salah tidak mengubah password",
+        hash_tersimpan("mahasiswa", "nim", "L300260222") == sha("mhs12345"))
+
+    at.text_input(key="lupa_jawaban").set_value("  BANDUNG  ")
+    at.text_input(key="lupa_baru").set_value("resetmhs1")
+    at.text_input(key="lupa_ulang").set_value("resetmhs1")
+    tombol(at, "🔓 Reset password").click()
+    jalan(at)
+    cek("reset password lewat jawaban keamanan berhasil (flash sukses)",
+        "berhasil direset" in teks(at.success), teks(at.success))
+    cek("hash password berubah setelah reset",
+        hash_tersimpan("mahasiswa", "nim", "L300260222") == sha("resetmhs1"))
+
+    # -- 10. Akun lama tanpa pertanyaan keamanan tidak bisa reset sendiri --
+    at.text_input(key="lupa_id").set_value("L300260111")
+    jalan(at)
+    cek("akun tanpa pertanyaan keamanan diberi arahan",
+        "belum mengatur pertanyaan keamanan" in teks(at.warning),
+        teks(at.warning))
+
+    # -- 11. Akun lama mengatur pertanyaan keamanan lalu reset sendiri -----
+    at.text_input(key="login_nim").set_value("L300260111")
+    at.text_input(key="login_pw_mhs").set_value("baru12345")
+    tombol(at, "Masuk sebagai Mahasiswa").click()
+    jalan(at)
+    at.selectbox(key="keamanan_pertanyaan").select(
+        "Nama hewan peliharaan pertama?")
+    at.text_input(key="keamanan_jawaban").set_value("Si Putih")
+    tombol(at, "💾 Simpan pertanyaan keamanan").click()
+    jalan(at)
+    cek("akun lama bisa mengatur pertanyaan keamanan",
+        "Pertanyaan keamanan disimpan" in teks(at.success), teks(at.success))
+
+    tombol(at, "🚪 Keluar").click()
+    jalan(at)
+    at.text_input(key="lupa_id").set_value("L300260111")
+    jalan(at)
+    cek("pertanyaan hasil pengaturan tampil",
+        "Nama hewan peliharaan pertama?" in teks(at.info), teks(at.info))
+    at.text_input(key="lupa_jawaban").set_value("si putih")
+    at.text_input(key="lupa_baru").set_value("pulih123")
+    at.text_input(key="lupa_ulang").set_value("pulih123")
+    tombol(at, "🔓 Reset password").click()
+    jalan(at)
+    cek("reset password akun lama berhasil",
+        "berhasil direset" in teks(at.success), teks(at.success))
+
+    at.text_input(key="login_nim").set_value("L300260111")
+    at.text_input(key="login_pw_mhs").set_value("pulih123")
+    tombol(at, "Masuk sebagai Mahasiswa").click()
+    jalan(at)
+    cek("login dengan password hasil reset berhasil",
+        at.session_state["user"] is not None
+        and at.session_state["user"]["role"] == "mahasiswa")
+    tombol(at, "🚪 Keluar").click()
+    jalan(at)
+
+    # -- 12. Dosen: atur pertanyaan keamanan lalu reset sendiri ------------
+    at.text_input(key="login_username_dosen").set_value("dosenlama")
+    at.text_input(key="login_pw_dosen").set_value("dosenbaru1")
+    tombol(at, "Masuk sebagai Dosen").click()
+    jalan(at)
+    at.selectbox(key="keamanan_pertanyaan").select("Makanan favorit?")
+    at.text_input(key="keamanan_jawaban").set_value("Nasi goreng")
+    tombol(at, "💾 Simpan pertanyaan keamanan").click()
+    jalan(at)
+    cek("dosen bisa mengatur pertanyaan keamanan",
+        "Pertanyaan keamanan disimpan" in teks(at.success), teks(at.success))
+    tombol(at, "🚪 Keluar").click()
+    jalan(at)
+
+    at.radio(key="lupa_peran").set_value("Dosen")
+    at.text_input(key="lupa_id").set_value("DosenLama")
+    jalan(at)
+    cek("pertanyaan keamanan dosen tampil",
+        "Makanan favorit?" in teks(at.info), teks(at.info))
+    at.text_input(key="lupa_jawaban").set_value("nasi goreng")
+    at.text_input(key="lupa_baru").set_value("dosenpulih1")
+    at.text_input(key="lupa_ulang").set_value("dosenpulih1")
+    tombol(at, "🔓 Reset password").click()
+    jalan(at)
+    cek("reset password dosen lewat pertanyaan keamanan berhasil",
+        "berhasil direset" in teks(at.success), teks(at.success))
+
+    at.text_input(key="login_username_dosen").set_value("dosenlama")
+    at.text_input(key="login_pw_dosen").set_value("dosenpulih1")
+    tombol(at, "Masuk sebagai Dosen").click()
+    jalan(at)
+    cek("login dosen dengan password hasil reset berhasil",
+        at.session_state["user"] is not None
+        and at.session_state["user"]["role"] == "dosen")
+
+    # -- 13. Semua password & jawaban di database sudah berupa hash --------
     conn = sqlite3.connect(DB)
     rows = conn.execute(
         "SELECT nim, password_hash FROM mahasiswa "
         "UNION ALL SELECT username, password_hash FROM dosen"
     ).fetchall()
+    jawaban = conn.execute(
+        "SELECT jawaban_hash FROM mahasiswa WHERE jawaban_hash IS NOT NULL "
+        "UNION ALL SELECT jawaban_hash FROM dosen "
+        "WHERE jawaban_hash IS NOT NULL"
+    ).fetchall()
     conn.close()
     cek("semua password tersimpan sebagai hash 64 hex",
         all(len(h) == 64 and all(c in "0123456789abcdef" for c in h)
             for _, h in rows), str(rows))
+    cek("semua jawaban keamanan tersimpan sebagai hash",
+        len(jawaban) >= 3
+        and all(len(h) == 64 and all(c in "0123456789abcdef" for c in h)
+                for (h,) in jawaban), str(jawaban))
 
     print("\nHASIL PENGUJIAN AppTest")
     print("=" * 64)
