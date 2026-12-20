@@ -893,13 +893,14 @@
       <button type="button" class="modal-close" id="btn-tutorial-x" aria-label="Tutup video tutorial">&times;</button>
     </div>
     <p>Tonton video tutorial berikut untuk melihat panduan penggunaan aplikasi.</p>
-    <a class="video-link" href="https://youtu.be/XH5OW46yO8I" target="_blank" rel="noopener">
+    <a class="video-link" id="video-link-tutorial" href="#" target="_blank" rel="noopener" hidden>
       <span class="video-play" aria-hidden="true">&#9654;</span>
       <span class="video-info">
         <strong>Video Tutorial</strong>
         <span>Tonton di YouTube &middot; terbuka di tab baru</span>
       </span>
     </a>
+    <p class="muted small" id="video-tutorial-kosong">Link video tutorial belum tersedia. Silakan hubungi pengelola.</p>
     <div class="modal-actions">
       <button type="button" class="btn btn-primary" id="btn-tutorial-tutup">Tutup</button>
     </div>
@@ -1391,6 +1392,7 @@
   var KUNCI_KALKULATOR = 'sinilai_kalkulator_v1';
   var KUNCI_LAMA = 'sinilai_pengguna_v1';
   var KUNCI_TUTORIAL = 'sinilai_tutorial_v1';
+  var URL_VIDEO_TUTORIAL = ''; /* Isi dengan link video tutorial, misalnya https://youtu.be/... */
 
   function bacaJSONPenyimpanan(kunci, cadangan) {
     try {
@@ -1501,6 +1503,8 @@
   var modalTutorial = $('modal-tutorial');
   var btnTutorialTutup = $('btn-tutorial-tutup');
   var btnTutorialX = $('btn-tutorial-x');
+  var videoLinkTutorial = $('video-link-tutorial');
+  var videoTutorialKosong = $('video-tutorial-kosong');
   var profilMsg = $('profil-msg');
   var formProfil = $('form-profil');
   var profilEditNama = $('profil-edit-nama');
@@ -1605,8 +1609,21 @@
     if (btnDemo && document.contains(btnDemo)) btnDemo.focus();
   }
 
+  function perbaruiLinkTutorial() {
+    if (!videoLinkTutorial || !videoTutorialKosong) return;
+    if (URL_VIDEO_TUTORIAL) {
+      videoLinkTutorial.href = URL_VIDEO_TUTORIAL;
+      videoLinkTutorial.hidden = false;
+      videoTutorialKosong.hidden = true;
+    } else {
+      videoLinkTutorial.hidden = true;
+      videoTutorialKosong.hidden = false;
+    }
+  }
+
   function bukaModalTutorial() {
     if (!modalTutorial.hidden) return;
+    perbaruiLinkTutorial();
     modalTutorial.hidden = false;
     if (btnTutorialX) btnTutorialX.focus();
   }
@@ -2113,6 +2130,7 @@
     tutupFormProfil();
     renderProfil();
     bukaTab('ipk');
+    perbaruiLinkTutorial();
     if (!bacaJSONPenyimpanan(KUNCI_TUTORIAL, false)) {
       bukaModalTutorial();
     }

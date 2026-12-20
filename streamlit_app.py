@@ -29,7 +29,7 @@ from openpyxl.utils import get_column_letter
 BOBOT = {"A": 4.0, "AB": 3.5, "B": 3.0, "BC": 2.5, "C": 2.0, "D": 1.0, "E": 0.0}
 DAFTAR_NILAI = list(BOBOT)
 MIME_XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-TUTORIAL_URL = "https://youtu.be/XH5OW46yO8I"
+TUTORIAL_URL = ""  # Isi dengan URL video tutorial yang benar
 
 DEMO_PROFIL = {
     "nama": "Budi Santoso",
@@ -342,11 +342,14 @@ def _style_halaman() -> None:
 
 @st.dialog("Video Tutorial")
 def _tampilkan_tutorial() -> None:
-    st.markdown(
-        "Tonton video tutorial berikut untuk melihat panduan penggunaan aplikasi. "
-        "Video akan terbuka di YouTube."
-    )
-    st.link_button("Tonton Video di YouTube", TUTORIAL_URL, type="primary", width="stretch")
+    if TUTORIAL_URL:
+        st.markdown(
+            "Tonton video tutorial berikut untuk melihat panduan penggunaan aplikasi. "
+            "Video akan terbuka di YouTube."
+        )
+        st.link_button("Tonton Video di YouTube", TUTORIAL_URL, type="primary", width="stretch")
+    else:
+        st.info("Link video tutorial belum tersedia. Silakan hubungi pengelola.")
 
 
 def _flash() -> None:

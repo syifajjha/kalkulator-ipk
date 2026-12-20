@@ -7,6 +7,10 @@ dalam format **Excel (.xlsx)** atau CSV.
 Saat pertama dibuka, muncul popup **Video Tutorial**. Tombol **Video Tutorial**
 di bagian atas juga bisa dipakai untuk membuka ulang popup tersebut.
 
+URL video tutorial diatur di:
+- `index.html` → konstanta `URL_VIDEO_TUTORIAL`
+- `streamlit_app.py` → konstanta `TUTORIAL_URL`
+
 ## Akun demo
 
 Karena tidak ada login, akun demo disediakan sebagai data contoh. Klik tombol
