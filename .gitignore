@@ -1,0 +1,4 @@
+data_ipk.db
+__pycache__/
+.venv/
+.streamlit/secrets.toml

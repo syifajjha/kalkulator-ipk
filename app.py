@@ -3,13 +3,21 @@ Sistem Informasi Nilai & IPK Mahasiswa
 ======================================
 Aplikasi web (Streamlit) dengan 2 peran pengguna:
 
-1. MAHASISWA  -> login pakai NIM + password.
-                 Hanya melihat IPK, IPS, dan rincian nilainya sendiri.
+1. MAHASISWA  -> login pakai NIM + password (bisa daftar akun sendiri).
+                 Bisa MENGINPUT nilai mata kuliahnya sendiri, lalu melihat
+                 IPK, IPS, dan rincian nilainya sendiri.
                  TIDAK melihat ranking / data mahasiswa lain.
+                 Bisa mengganti password sendiri di tab **Ganti Password**.
 
-2. DOSEN      -> login pakai username + password.
+2. DOSEN      -> login pakai username + password (akun di database, bisa
+                 daftar sendiri; bukan akun demo).
                  Dapat menginput/mengubah nilai mahasiswa, melihat
                  ranking IPK seluruh mahasiswa, dan mengunduh rekap CSV.
+                 Bisa mengganti password sendiri di tab **Ganti Password**.
+
+Tidak ada akun demo. Semua akun dibuat sendiri oleh penggunanya. Password
+disimpan sebagai hash SHA-256; akun lama yang masih teks biasa otomatis
+di-hash saat login berikutnya.
 
 Cara menjalankan:
     pip install -r requirements.txt
@@ -17,6 +25,7 @@ Cara menjalankan:
 """
 
 import hashlib
+import os
 import sqlite3
 from pathlib import Path
 
@@ -49,29 +58,27 @@ PREDIKAT = [
     (0.00, "⚠️ Kurang"),
 ]
 
-# Akun DOSEN (ganti username/password sesuai kebutuhan)
-# Catatan: untuk tugas/demo ini password disimpan apa adanya agar mudah
-# dipahami. Untuk aplikasi nyata gunakan hash/nilai rahasia (environment).
-AKUN_DOSEN = {
-    "dosen": {"nama": "Dosen Pengampu", "password": "dosen123"},
-}
+# Panjang minimal password yang boleh dipakai
+MIN_PANJANG_PASSWORD = 6
+
+
+def kode_dosen() -> str:
+    """Kode akses untuk mendaftar akun dosen tambahan.
+
+    Diambil dari environment variable / secrets Streamlit bernama `KODE_DOSEN`.
+    Bila kosong, pendaftaran dosen tambahan dinonaktifkan (kecuali belum ada
+    akun dosen sama sekali, untuk akun dosen pertama).
+    """
+    kode = os.environ.get("KODE_DOSEN", "").strip()
+    if kode:
+        return kode
+    try:
+        return str(st.secrets.get("KODE_DOSEN", "")).strip()
+    except Exception:  # secrets belum dibuat
+        return ""
 
 # Database SQLite disimpan di folder aplikasi
 DB_PATH = Path(__file__).parent / "data_ipk.db"
-
-# Data contoh saat database pertama kali dibuat
-CONTOH_MAHASISWA = [
-    ("L300260046", "Aisyah Syifa Kusumastuti"),
-    ("L300260047", "Budi Santoso"),
-    ("L300260048", "Citra Dewi"),
-]
-CONTOH_NILAI = {
-    "L300260046": [(1, "Dasar Pemrograman", 3, "A"), (1, "Matematika Dasar", 2, "B"),
-                   (2, "Struktur Data", 3, "AB")],
-    "L300260047": [(1, "Dasar Pemrograman", 3, "B"), (1, "Matematika Dasar", 2, "BC"),
-                   (2, "Struktur Data", 3, "C")],
-    "L300260048": [(1, "Dasar Pemrograman", 3, "AB"), (2, "Basis Data", 3, "A")],
-}
 
 
 def tentukan_predikat(ipk: float) -> str:
@@ -87,6 +94,20 @@ def hash_password(password: str) -> str:
     return hashlib.sha256(password.strip().encode("utf-8")).hexdigest()
 
 
+def set_flash(pesan: str, tipe: str = "success") -> None:
+    """Menyimpan pesan singkat agar tetap tampil setelah halaman di-reload."""
+    st.session_state["flash"] = (tipe, pesan)
+
+
+def tampilkan_flash() -> None:
+    """Menampilkan lalu menghapus pesan yang disimpan set_flash()."""
+    flash = st.session_state.pop("flash", None)
+    if flash:
+        tipe, pesan = flash
+        getattr(st, tipe if tipe in {"success", "warning", "error", "info"}
+                else "info")(pesan)
+
+
 # ---------------------------------------------------------------------------
 # 3. DATABASE (SQLite)
 # ---------------------------------------------------------------------------
@@ -99,7 +120,7 @@ def koneksi() -> sqlite3.Connection:
 
 @st.cache_resource
 def siapkan_database() -> bool:
-    """Membuat tabel + data contoh bila database belum ada."""
+    """Membuat tabel database bila belum ada (tanpa akun demo)."""
     with koneksi() as conn:
         conn.executescript(
             """
@@ -116,24 +137,13 @@ def siapkan_database() -> bool:
                 sks         INTEGER NOT NULL,
                 nilai       TEXT NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS dosen (
+                username      TEXT PRIMARY KEY,
+                nama          TEXT NOT NULL,
+                password_hash TEXT NOT NULL
+            );
             """
         )
-        # Isi data contoh hanya jika tabel mahasiswa masih kosong
-        jumlah = conn.execute("SELECT COUNT(*) FROM mahasiswa").fetchone()[0]
-        if jumlah == 0:
-            for nim, nama in CONTOH_MAHASISWA:
-                # Password awal = NIM (mahasiswa bisa ganti lewat dosen)
-                conn.execute(
-                    "INSERT INTO mahasiswa (nim, nama, password_hash) VALUES (?, ?, ?)",
-                    (nim, nama, hash_password(nim)),
-                )
-            for nim, daftar_nilai in CONTOH_NILAI.items():
-                for semester, mata_kuliah, sks, nilai in daftar_nilai:
-                    conn.execute(
-                        "INSERT INTO nilai (nim, semester, mata_kuliah, sks, nilai) "
-                        "VALUES (?, ?, ?, ?, ?)",
-                        (nim, semester, mata_kuliah, sks, nilai),
-                    )
     return True
 
 
@@ -148,12 +158,53 @@ def daftar_mahasiswa() -> pd.DataFrame:
         )
 
 
+def _berupa_hash(nilai: str) -> bool:
+    """True bila isi kolom password sudah berupa hash SHA-256 (64 hex)."""
+    nilai = nilai.strip()
+    if len(nilai) != 64:
+        return False
+    try:
+        int(nilai, 16)
+    except ValueError:
+        return False
+    return True
+
+
+def cek_password(conn: sqlite3.Connection, tabel: str, kolom: str,
+                 id_user: str, password: str) -> bool:
+    """Cocokkan password dengan data di database.
+
+    Bila data lama masih berupa teks biasa (belum di-hash), password yang
+    cocok langsung dimigrasikan ke hash SHA-256 saat login berhasil.
+    """
+    row = conn.execute(
+        f"SELECT password_hash FROM {tabel} WHERE {kolom} = ?", (id_user,)
+    ).fetchone()
+    if row is None:
+        return False
+
+    tersimpan = str(row["password_hash"])
+    if _berupa_hash(tersimpan):
+        return tersimpan == hash_password(password)
+
+    # Akun lama: password masih teks biasa -> cocokkan lalu migrasikan.
+    if tersimpan == password or tersimpan == password.strip():
+        conn.execute(
+            f"UPDATE {tabel} SET password_hash = ? WHERE {kolom} = ?",
+            (hash_password(password), id_user),
+        )
+        return True
+    return False
+
+
 def login_mahasiswa(nim: str, password: str) -> dict | None:
     """Mengembalikan data mahasiswa jika NIM & password benar."""
+    nim = nim.strip().upper()
     with koneksi() as conn:
+        if not cek_password(conn, "mahasiswa", "nim", nim, password):
+            return None
         row = conn.execute(
-            "SELECT nim, nama FROM mahasiswa WHERE nim = ? AND password_hash = ?",
-            (nim.strip().upper(), hash_password(password)),
+            "SELECT nim, nama FROM mahasiswa WHERE nim = ?", (nim,)
         ).fetchone()
     return dict(row) if row else None
 
@@ -183,6 +234,75 @@ def hapus_mahasiswa(nim: str) -> None:
     with koneksi() as conn:
         conn.execute("DELETE FROM nilai WHERE nim = ?", (nim,))
         conn.execute("DELETE FROM mahasiswa WHERE nim = ?", (nim,))
+
+
+# ---------------------------------------------------------------------------
+# 4b. FUNGSI AKUN DOSEN (tersimpan di database, bukan akun demo)
+# ---------------------------------------------------------------------------
+def ada_dosen() -> bool:
+    """True bila sudah ada minimal satu akun dosen di database."""
+    with koneksi() as conn:
+        return conn.execute("SELECT COUNT(*) FROM dosen").fetchone()[0] > 0
+
+
+def login_dosen(username: str, password: str) -> dict | None:
+    """Mengembalikan data dosen jika username & password benar."""
+    username = username.strip().lower()
+    with koneksi() as conn:
+        if not cek_password(conn, "dosen", "username", username, password):
+            return None
+        row = conn.execute(
+            "SELECT username, nama FROM dosen WHERE username = ?", (username,)
+        ).fetchone()
+    return dict(row) if row else None
+
+
+def tambah_dosen(username: str, nama: str, password: str) -> bool:
+    """Membuat akun dosen baru. False jika username sudah dipakai."""
+    try:
+        with koneksi() as conn:
+            conn.execute(
+                "INSERT INTO dosen (username, nama, password_hash) "
+                "VALUES (?, ?, ?)",
+                (username.strip().lower(), nama.strip(), hash_password(password)),
+            )
+        return True
+    except sqlite3.IntegrityError:
+        return False
+
+
+def reset_password_dosen(username: str, password_baru: str) -> bool:
+    """Reset password dosen (dipakai fitur lupa password + KODE_DOSEN)."""
+    with koneksi() as conn:
+        cur = conn.execute(
+            "UPDATE dosen SET password_hash = ? WHERE username = ?",
+            (hash_password(password_baru), username.strip().lower()),
+        )
+        return cur.rowcount > 0
+
+
+# Tabel & kolom identitas yang boleh dipakai fungsi ganti_password()
+AKUN_TABEL = {
+    "mahasiswa": ("mahasiswa", "nim"),
+    "dosen": ("dosen", "username"),
+}
+
+
+def ganti_password(peran: str, id_user: str, password_lama: str,
+                   password_baru: str) -> bool:
+    """Mengganti password milik sendiri setelah password lama diverifikasi.
+
+    Mengembalikan False bila password lama salah.
+    """
+    tabel, kolom = AKUN_TABEL[peran]
+    with koneksi() as conn:
+        if not cek_password(conn, tabel, kolom, id_user, password_lama):
+            return False
+        conn.execute(
+            f"UPDATE {tabel} SET password_hash = ? WHERE {kolom} = ?",
+            (hash_password(password_baru), id_user),
+        )
+    return True
 
 
 # ---------------------------------------------------------------------------
@@ -295,17 +415,72 @@ def logout() -> None:
     st.rerun()
 
 
-def halaman_login() -> None:
-    """Halaman login: form mahasiswa dan dosen dipisah."""
-    st.title("🎓 Sistem Informasi Nilai & IPK")
-    st.caption("Silakan pilih jenis pengguna, lalu masuk dengan akunmu.")
+def tab_ganti_password(user: dict) -> None:
+    """Tab Ganti Password untuk semua pengguna yang sudah login.
 
-    tab_mhs, tab_dosen = st.tabs(["🎓 Login Mahasiswa", "👨‍🏫 Login Dosen"])
+    Password lama wajib benar. Password baru minimal 6 karakter, harus sama
+    dengan konfirmasinya, dan tidak boleh sama dengan password lama. Hasil
+    (sukses/gagal) ditampilkan lewat flash message milik aplikasi.
+    """
+    peran = user["role"]
+    id_user = user["nim"] if peran == "mahasiswa" else user["username"]
+
+    st.markdown("Ganti password akunmu sendiri. Masukkan **password lama** "
+                "untuk memastikan akun ini benar milikmu.")
+    st.caption("Password disimpan dalam bentuk hash SHA-256, bukan teks biasa.")
+
+    with st.form("form_ganti_password", clear_on_submit=True):
+        lama = st.text_input("Password lama", type="password",
+                             key="ganti_lama")
+        baru = st.text_input("Password baru", type="password", key="ganti_baru",
+                             help=f"Minimal {MIN_PANJANG_PASSWORD} karakter "
+                                  "dan berbeda dari password lama")
+        konfirmasi = st.text_input("Konfirmasi password baru",
+                                   type="password", key="ganti_konfirmasi")
+        kirim = st.form_submit_button("🔑 Simpan password baru",
+                                      type="primary", width="stretch")
+    if not kirim:
+        return
+
+    if not lama or not baru or not konfirmasi:
+        set_flash("⚠️ Semua kolom wajib diisi.", "warning")
+    elif len(baru) < MIN_PANJANG_PASSWORD:
+        set_flash(f"❌ Password baru minimal {MIN_PANJANG_PASSWORD} karakter.",
+                  "error")
+    elif baru == lama:
+        set_flash("❌ Password baru tidak boleh sama dengan password lama.",
+                  "error")
+    elif baru != konfirmasi:
+        set_flash("❌ Konfirmasi password baru tidak sama dengan password baru.",
+                  "error")
+    elif not ganti_password(peran, id_user, lama, baru):
+        set_flash("❌ Password lama salah. Password tidak diubah.", "error")
+    else:
+        set_flash("✅ Password berhasil diganti. Gunakan password baru saat "
+                  "login berikutnya.", "success")
+    st.rerun()
+
+
+def halaman_login() -> None:
+    """Halaman login: form mahasiswa dan dosen dipisah, plus pendaftaran.
+
+    Tidak ada akun demo — semua akun dibuat sendiri oleh penggunanya.
+    """
+    st.title("🎓 Sistem Informasi Nilai & IPK")
+    st.caption("Silakan masuk dengan akunmu. Belum punya akun? Daftar dulu "
+               "di tab yang tersedia. Tidak ada akun demo.")
+
+    tab_mhs, tab_dosen, tab_daftar_mhs, tab_daftar_dosen = st.tabs(
+        ["🎓 Login Mahasiswa", "👨‍🏫 Login Dosen",
+         "📝 Daftar Mahasiswa", "🧑‍🏫 Daftar Dosen"]
+    )
 
     with tab_mhs:
         with st.form("form_login_mahasiswa"):
-            nim = st.text_input("NIM", placeholder="contoh: L300260046")
-            pw = st.text_input("Password", type="password")
+            nim = st.text_input("NIM", placeholder="contoh: L300260049",
+                                key="login_nim")
+            pw = st.text_input("Password", type="password",
+                               key="login_pw_mhs")
             masuk = st.form_submit_button("Masuk sebagai Mahasiswa",
                                           type="primary", width="stretch")
         if masuk:
@@ -318,25 +493,127 @@ def halaman_login() -> None:
 
     with tab_dosen:
         with st.form("form_login_dosen"):
-            user = st.text_input("Username dosen")
-            pw = st.text_input("Password dosen", type="password")
+            username = st.text_input("Username dosen",
+                                     key="login_username_dosen")
+            pw = st.text_input("Password dosen", type="password",
+                               key="login_pw_dosen")
             masuk = st.form_submit_button("Masuk sebagai Dosen",
                                           type="primary", width="stretch")
         if masuk:
-            akun = AKUN_DOSEN.get(user.strip().lower())
-            if akun and akun["password"] == pw:
-                st.session_state.user = {"role": "dosen", "nama": akun["nama"],
-                                         "nim": user.strip().lower()}
+            data = login_dosen(username, pw)
+            if data:
+                st.session_state.user = {"role": "dosen", **data}
                 st.rerun()
             else:
                 st.error("❌ Username atau password dosen salah.")
+        st.caption("Akun dosen tersimpan di database. Lupa password? Buka "
+                   "menu **🔑 Lupa password dosen** di bawah.")
 
-    with st.expander("ℹ️ Akun demo"):
-        st.markdown(
-            "- **Dosen**: `dosen` / `dosen123`\n"
-            "- **Mahasiswa**: NIM `L300260046` / `L300260047` / `L300260048`, "
-            "password = NIM masing-masing"
-        )
+        with st.expander("🔑 Lupa password dosen?"):
+            kode = kode_dosen()
+            if not kode:
+                st.info("Fitur ini membutuhkan `KODE_DOSEN` yang diatur "
+                        "pemilik aplikasi di *secrets* Streamlit / "
+                        "environment variable.")
+            else:
+                with st.form("form_lupa_password_dosen"):
+                    uname = st.text_input("Username dosen")
+                    pw1 = st.text_input("Password baru", type="password",
+                                        help=f"Minimal {MIN_PANJANG_PASSWORD}"
+                                             " karakter")
+                    pw2 = st.text_input("Ulangi password baru",
+                                        type="password")
+                    kode_in = st.text_input("Kode akses dosen",
+                                            type="password")
+                    kirim = st.form_submit_button("🔑 Reset password",
+                                                  width="stretch")
+                if kirim:
+                    if not uname.strip() or not pw1 or not pw2 or not kode_in:
+                        st.warning("⚠️ Semua kolom wajib diisi.")
+                    elif kode_in.strip() != kode:
+                        st.error("❌ Kode akses dosen salah.")
+                    elif len(pw1) < MIN_PANJANG_PASSWORD:
+                        st.error(f"❌ Password minimal "
+                                 f"{MIN_PANJANG_PASSWORD} karakter.")
+                    elif pw1 != pw2:
+                        st.error("❌ Password baru dan ulangi password tidak "
+                                 "sama.")
+                    elif reset_password_dosen(uname, pw1):
+                        st.success("✅ Password dosen berhasil direset. "
+                                   "Silakan login dengan password baru.")
+                    else:
+                        st.error("❌ Username dosen tidak terdaftar.")
+
+    with tab_daftar_mhs:
+        st.caption("Belum punya akun? Daftar dulu di sini, lalu login.")
+        with st.form("form_daftar_mahasiswa", clear_on_submit=True):
+            nim_baru = st.text_input("NIM", placeholder="contoh: L300260049")
+            nama_baru = st.text_input("Nama lengkap")
+            pw_baru = st.text_input("Password", type="password",
+                                    help=f"Minimal {MIN_PANJANG_PASSWORD} "
+                                         "karakter")
+            pw_ulang = st.text_input("Ulangi password", type="password")
+            daftar = st.form_submit_button("Daftar sebagai Mahasiswa",
+                                           type="primary", width="stretch")
+        if daftar:
+            nim_baru = nim_baru.strip().upper()
+            if not nim_baru or not nama_baru.strip() or not pw_baru:
+                st.warning("⚠️ NIM, nama, dan password wajib diisi.")
+            elif len(pw_baru) < MIN_PANJANG_PASSWORD:
+                st.error(f"❌ Password minimal {MIN_PANJANG_PASSWORD} karakter.")
+            elif pw_baru != pw_ulang:
+                st.error("❌ Password dan ulangi password tidak sama.")
+            elif tambah_mahasiswa(nim_baru, nama_baru, pw_baru):
+                st.success(f"✅ Akun {nim_baru} berhasil dibuat. "
+                           "Silakan login di tab *Login Mahasiswa*.")
+            else:
+                st.error("❌ NIM sudah terdaftar. Gunakan tab Login Mahasiswa.")
+
+    with tab_daftar_dosen:
+        kode = kode_dosen()
+        if not kode and ada_dosen():
+            st.info("Pendaftaran dosen tambahan sedang dinonaktifkan. "
+                    "Pemilik aplikasi bisa mengaktifkannya dengan mengisi "
+                    "`KODE_DOSEN` di *secrets* Streamlit / environment "
+                    "variable.")
+            return
+        if not kode:
+            st.warning("⚠️ Belum ada akun dosen dan `KODE_DOSEN` belum diatur. "
+                       "Akun dosen **pertama** yang dibuat di sini menjadi "
+                       "pemilik aplikasi — segera buat setelah aplikasi "
+                       "di-deploy, lalu isi `KODE_DOSEN` agar orang lain "
+                       "tidak bisa mendaftar sebagai dosen.")
+        else:
+            st.caption("Masukkan kode akses dosen untuk membuat akun baru.")
+
+        with st.form("form_daftar_dosen", clear_on_submit=True):
+            username_baru = st.text_input("Username dosen",
+                                          placeholder="contoh: dosen_budi")
+            nama_dosen = st.text_input("Nama lengkap dosen")
+            pw_baru = st.text_input("Password", type="password",
+                                    help=f"Minimal {MIN_PANJANG_PASSWORD} "
+                                         "karakter")
+            pw_ulang = st.text_input("Ulangi password", type="password")
+            kode_input = st.text_input("Kode akses dosen", type="password")
+            daftar = st.form_submit_button("Daftar sebagai Dosen",
+                                           type="primary", width="stretch")
+        if daftar:
+            username_baru = username_baru.strip().lower()
+            if not username_baru or not nama_dosen.strip() or not pw_baru:
+                st.warning("⚠️ Username, nama, dan password wajib diisi.")
+            elif " " in username_baru:
+                st.error("❌ Username tidak boleh mengandung spasi.")
+            elif len(pw_baru) < MIN_PANJANG_PASSWORD:
+                st.error(f"❌ Password minimal {MIN_PANJANG_PASSWORD} karakter.")
+            elif pw_baru != pw_ulang:
+                st.error("❌ Password dan ulangi password tidak sama.")
+            elif kode and kode_input.strip() != kode:
+                st.error("❌ Kode akses dosen salah.")
+            elif tambah_dosen(username_baru, nama_dosen, pw_baru):
+                st.success(f"✅ Akun dosen {username_baru} berhasil dibuat. "
+                           "Silakan login di tab *Login Dosen*.")
+            else:
+                st.error("❌ Username dosen sudah terdaftar.")
 
 
 # ---------------------------------------------------------------------------
@@ -349,7 +626,8 @@ def tampilkan_hasil_mahasiswa(nim: str, nama: str) -> None:
     st.caption(f"NIM: {nim}")
 
     if data.empty:
-        st.info("📭 Belum ada nilai yang diinput oleh dosen. Silakan cek lagi nanti.")
+        st.info("📭 Belum ada nilai. Buka tab **✍️ Input Nilai Saya** untuk "
+                "mengisi mata kuliah, SKS, dan nilaimu.")
         return
 
     h = hitung(data)
@@ -392,6 +670,70 @@ def tampilkan_hasil_mahasiswa(nim: str, nama: str) -> None:
         )
 
 
+def tab_input_nilai_sendiri(user: dict) -> None:
+    """Mahasiswa menginput sendiri mata kuliah, SKS, dan nilainya."""
+    nim = user["nim"]
+    st.markdown(
+        "Isi mata kuliah, **SKS**, dan **nilai** milikmu. Klik ikon **＋** di "
+        "bawah tabel untuk menambah baris, lalu tekan **💾 Simpan & Hitung IPK**."
+    )
+    st.caption("Nilai yang kamu simpan akan menggantikan nilai lamamu "
+               "untuk mata kuliah yang sama.")
+
+    data_lama = nilai_mahasiswa(nim).rename(
+        columns={"semester": "Semester", "mata_kuliah": "Mata Kuliah",
+                 "sks": "SKS", "nilai": "Nilai"}
+    )
+
+    kunci = f"editor_mhs_{nim}"
+    data_edit = editor_nilai(data_lama, kunci)
+
+    with st.expander("ℹ️ Skala bobot nilai"):
+        st.dataframe(
+            pd.DataFrame({"Nilai": PILIHAN_NILAI,
+                          "Bobot": [BOBOT_NILAI[n] for n in PILIHAN_NILAI]}),
+            hide_index=True, width="content",
+        )
+
+    c1, c2 = st.columns([1, 1])
+    with c1:
+        simpan = st.button("💾 Simpan & Hitung IPK", type="primary",
+                           width="stretch")
+    with c2:
+        st.caption("Mengosongkan tabel = semua nilai milikmu dihapus.")
+
+    if simpan:
+        bersih = rapikan_nilai(data_edit)
+        masalah = validasi_nilai(bersih)
+        if masalah:
+            st.warning("⚠️ Data belum lengkap:")
+            for m in masalah:
+                st.markdown(f"- {m}")
+        else:
+            simpan_nilai(nim, bersih)
+            st.session_state.pop(kunci, None)
+            set_flash(f"✅ Nilai berhasil disimpan. Lihat IPK-mu di tab "
+                      f"**📊 Nilai Saya**.")
+            st.rerun()
+
+
+def halaman_mahasiswa(user: dict) -> None:
+    """Halaman mahasiswa: input nilai sendiri + lihat IPK miliknya."""
+    st.title("🎓 Dasbor Mahasiswa")
+    st.caption(f"Masuk sebagai **{user['nama']}** · NIM {user['nim']}")
+    tampilkan_flash()
+
+    t1, t2, t3 = st.tabs(
+        ["📊 Nilai Saya", "✍️ Input Nilai Saya", "🔑 Ganti Password"]
+    )
+    with t1:
+        tampilkan_hasil_mahasiswa(user["nim"], user["nama"])
+    with t2:
+        tab_input_nilai_sendiri(user)
+    with t3:
+        tab_ganti_password(user)
+
+
 # ---------------------------------------------------------------------------
 # 9. TAMPILAN DOSEN
 # ---------------------------------------------------------------------------
@@ -427,6 +769,34 @@ def validasi_nilai(df: pd.DataFrame) -> list[str]:
     return masalah
 
 
+def konfigurasi_kolom_nilai() -> dict:
+    """Pengaturan kolom untuk tabel input nilai (dipakai dosen & mahasiswa)."""
+    return {
+        "Semester": st.column_config.NumberColumn(
+            "Semester", min_value=1, max_value=14, step=1,
+            format="%d", required=True),
+        "Mata Kuliah": st.column_config.TextColumn(
+            "Mata Kuliah", required=True),
+        "SKS": st.column_config.NumberColumn(
+            "SKS", min_value=1, max_value=6, step=1,
+            format="%d", required=True),
+        "Nilai": st.column_config.SelectboxColumn(
+            "Nilai", options=PILIHAN_NILAI, required=True),
+    }
+
+
+def editor_nilai(data_lama: pd.DataFrame, kunci: str) -> pd.DataFrame:
+    """Tabel input nilai dengan baris yang bisa ditambah/dihapus."""
+    return st.data_editor(
+        data_lama,
+        num_rows="dynamic",
+        width="stretch",
+        hide_index=True,
+        key=kunci,
+        column_config=konfigurasi_kolom_nilai(),
+    )
+
+
 def tab_input_nilai() -> None:
     """Dosen memilih mahasiswa lalu menginput nilainya."""
     st.markdown("Pilih mahasiswa, lalu isi nilainya. Baris bisa ditambah/dihapus.")
@@ -446,25 +816,7 @@ def tab_input_nilai() -> None:
     )
 
     kunci_editor = f"editor_{nim}"
-    data_edit = st.data_editor(
-        data_lama,
-        num_rows="dynamic",
-        width="stretch",
-        hide_index=True,
-        key=kunci_editor,
-        column_config={
-            "Semester": st.column_config.NumberColumn(
-                "Semester", min_value=1, max_value=14, step=1,
-                format="%d", required=True),
-            "Mata Kuliah": st.column_config.TextColumn(
-                "Mata Kuliah", required=True),
-            "SKS": st.column_config.NumberColumn(
-                "SKS", min_value=1, max_value=6, step=1,
-                format="%d", required=True),
-            "Nilai": st.column_config.SelectboxColumn(
-                "Nilai", options=PILIHAN_NILAI, required=True),
-        },
-    )
+    data_edit = editor_nilai(data_lama, kunci_editor)
 
     col1, col2 = st.columns([1, 1])
     with col1:
@@ -483,7 +835,7 @@ def tab_input_nilai() -> None:
         else:
             simpan_nilai(nim, bersih)
             st.session_state.pop(kunci_editor, None)
-            st.success(f"✅ Nilai {label} berhasil disimpan.")
+            set_flash(f"✅ Nilai {label} berhasil disimpan.")
             st.rerun()
 
 
@@ -547,7 +899,8 @@ def tab_unduh() -> None:
 
 def tab_data_mahasiswa() -> None:
     """Dosen mengelola akun mahasiswa."""
-    st.markdown("Tambah mahasiswa baru atau atur ulang password.")
+    st.markdown("Tambah mahasiswa baru, atau reset password mahasiswa yang "
+                "**lupa password**.")
 
     mhs = daftar_mahasiswa()
     with st.form("form_tambah_mahasiswa", clear_on_submit=True):
@@ -559,6 +912,8 @@ def tab_data_mahasiswa() -> None:
     if kirim:
         if not nim.strip() or not nama.strip() or not pw.strip():
             st.warning("⚠️ NIM, nama, dan password wajib diisi.")
+        elif len(pw) < MIN_PANJANG_PASSWORD:
+            st.error(f"❌ Password minimal {MIN_PANJANG_PASSWORD} karakter.")
         elif tambah_mahasiswa(nim, nama, pw):
             st.success(f"✅ Mahasiswa {nim.upper()} ditambahkan.")
             st.rerun()
@@ -570,14 +925,20 @@ def tab_data_mahasiswa() -> None:
 
     if not mhs.empty:
         st.markdown("### 🔧 Atur akun")
+        st.caption("Mahasiswa bisa mengganti password-nya sendiri lewat tab "
+                   "**🔑 Ganti Password** di dasbornya. Reset di sini hanya "
+                   "untuk yang lupa password.")
         pilih = st.selectbox("Pilih mahasiswa",
                              [f"{r.nim} — {r.nama}" for r in mhs.itertuples()])
         nim_pilih = pilih.split(" — ")[0]
         c1, c2 = st.columns(2)
         pw_baru = c1.text_input("Password baru", type="password", key="pw_baru")
-        if c1.button("🔑 Reset password", width="stretch") and pw_baru.strip():
-            reset_password(nim_pilih, pw_baru)
-            st.success("✅ Password diperbarui.")
+        if c1.button("🔑 Reset password", width="stretch"):
+            if len(pw_baru.strip()) < MIN_PANJANG_PASSWORD:
+                st.error(f"❌ Password minimal {MIN_PANJANG_PASSWORD} karakter.")
+            else:
+                reset_password(nim_pilih, pw_baru)
+                st.success(f"✅ Password {nim_pilih} diperbarui.")
         if c2.button("🗑️ Hapus mahasiswa + nilainya", width="stretch"):
             hapus_mahasiswa(nim_pilih)
             st.warning(f"Mahasiswa {nim_pilih} dihapus.")
@@ -588,9 +949,11 @@ def halaman_dosen(user: dict) -> None:
     st.title("👨‍🏫 Dasbor Dosen")
     st.caption(f"Masuk sebagai **{user['nama']}** — "
                f"{len(daftar_mahasiswa())} mahasiswa terdaftar")
+    tampilkan_flash()
 
-    t1, t2, t3, t4 = st.tabs(
-        ["📝 Input Nilai", "🏆 Ranking IPK", "⬇️ Unduh Rekap", "👥 Data Mahasiswa"]
+    t1, t2, t3, t4, t5 = st.tabs(
+        ["📝 Input Nilai", "🏆 Ranking IPK", "⬇️ Unduh Rekap",
+         "👥 Data Mahasiswa", "🔑 Ganti Password"]
     )
     with t1:
         tab_input_nilai()
@@ -600,6 +963,8 @@ def halaman_dosen(user: dict) -> None:
         tab_unduh()
     with t4:
         tab_data_mahasiswa()
+    with t5:
+        tab_ganti_password(user)
 
 
 # ---------------------------------------------------------------------------
@@ -612,8 +977,8 @@ if user is None:
 else:
     with st.sidebar:
         st.markdown(f"### 👤 {user['nama']}")
-        st.caption(("Mahasiswa · " + user["nim"]) if user["role"] == "mahasiswa"
-                   else "Dosen")
+        st.caption("Mahasiswa · " + user["nim"] if user["role"] == "mahasiswa"
+                   else "Dosen · " + user["username"])
         st.divider()
         if st.button("🚪 Keluar", width="stretch"):
             logout()
@@ -621,6 +986,6 @@ else:
         st.caption("Sistem Informasi Nilai & IPK · Tugas Pemrograman Dasar")
 
     if user["role"] == "mahasiswa":
-        tampilkan_hasil_mahasiswa(user["nim"], user["nama"])
+        halaman_mahasiswa(user)
     else:
         halaman_dosen(user)
