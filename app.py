@@ -4,17 +4,17 @@ Sistem Informasi Nilai & IPK Mahasiswa
 Aplikasi web (Streamlit) dengan 2 peran pengguna:
 
 1. MAHASISWA  -> login pakai NIM + password (bisa daftar akun sendiri).
-                 Bisa MENGINPUT nilai mata kuliahnya sendiri, lalu melihat
-                 IPK, IPS, dan rincian nilainya sendiri.
-                 TIDAK melihat ranking / data mahasiswa lain.
+                 Hanya MELIHAT IPK, IPS, dan rincian nilainya sendiri —
+                 nilai diinput oleh dosen. TIDAK melihat ranking / data
+                 mahasiswa lain.
                  Bisa mengganti password sendiri di tab **Ganti Password**
                  dan reset password sendiri lewat tab **Lupa Password**
                  (pertanyaan keamanan, tanpa email).
 
 2. DOSEN      -> login pakai username + password (akun di database, bisa
                  daftar sendiri; bukan akun demo).
-                 Dapat menginput/mengubah nilai mahasiswa, melihat
-                 ranking IPK seluruh mahasiswa, dan mengunduh rekap CSV.
+                 Dapat MENGINPUT/MENGUBAH nilai mahasiswa, melihat ranking
+                 IPK seluruh mahasiswa, dan mengunduh rekap CSV.
                  Bisa mengganti password sendiri di tab **Ganti Password**
                  dan reset password sendiri lewat tab **Lupa Password**.
 
@@ -874,8 +874,8 @@ def tampilkan_hasil_mahasiswa(nim: str, nama: str) -> None:
     st.caption(f"NIM: {nim}")
 
     if data.empty:
-        st.info("📭 Belum ada nilai. Buka tab **✍️ Input Nilai Saya** untuk "
-                "mengisi mata kuliah, SKS, dan nilaimu.")
+        st.info("📭 Belum ada nilai. Nilai diinput oleh dosen — hubungi dosen "
+                "kalau nilaimu belum muncul.")
         return
 
     h = hitung(data)
@@ -918,67 +918,16 @@ def tampilkan_hasil_mahasiswa(nim: str, nama: str) -> None:
         )
 
 
-def tab_input_nilai_sendiri(user: dict) -> None:
-    """Mahasiswa menginput sendiri mata kuliah, SKS, dan nilainya."""
-    nim = user["nim"]
-    st.markdown(
-        "Isi mata kuliah, **SKS**, dan **nilai** milikmu. Klik ikon **＋** di "
-        "bawah tabel untuk menambah baris, lalu tekan **💾 Simpan & Hitung IPK**."
-    )
-    st.caption("Nilai yang kamu simpan akan menggantikan nilai lamamu "
-               "untuk mata kuliah yang sama.")
-
-    data_lama = nilai_mahasiswa(nim).rename(
-        columns={"semester": "Semester", "mata_kuliah": "Mata Kuliah",
-                 "sks": "SKS", "nilai": "Nilai"}
-    )
-
-    kunci = f"editor_mhs_{nim}"
-    data_edit = editor_nilai(data_lama, kunci)
-
-    with st.expander("ℹ️ Skala bobot nilai"):
-        st.dataframe(
-            pd.DataFrame({"Nilai": PILIHAN_NILAI,
-                          "Bobot": [BOBOT_NILAI[n] for n in PILIHAN_NILAI]}),
-            hide_index=True, width="content",
-        )
-
-    c1, c2 = st.columns([1, 1])
-    with c1:
-        simpan = st.button("💾 Simpan & Hitung IPK", type="primary",
-                           width="stretch")
-    with c2:
-        st.caption("Mengosongkan tabel = semua nilai milikmu dihapus.")
-
-    if simpan:
-        bersih = rapikan_nilai(data_edit)
-        masalah = validasi_nilai(bersih)
-        if masalah:
-            st.warning("⚠️ Data belum lengkap:")
-            for m in masalah:
-                st.markdown(f"- {m}")
-        else:
-            simpan_nilai(nim, bersih)
-            st.session_state.pop(kunci, None)
-            set_flash(f"✅ Nilai berhasil disimpan. Lihat IPK-mu di tab "
-                      f"**📊 Nilai Saya**.")
-            st.rerun()
-
-
 def halaman_mahasiswa(user: dict) -> None:
-    """Halaman mahasiswa: input nilai sendiri + lihat IPK miliknya."""
+    """Halaman mahasiswa: hanya melihat IPK/nilai (nilai diinput dosen)."""
     st.title("🎓 Dasbor Mahasiswa")
     st.caption(f"Masuk sebagai **{user['nama']}** · NIM {user['nim']}")
     tampilkan_flash()
 
-    t1, t2, t3 = st.tabs(
-        ["📊 Nilai Saya", "✍️ Input Nilai Saya", "🔑 Ganti Password"]
-    )
+    t1, t2 = st.tabs(["📊 Nilai Saya", "🔑 Ganti Password"])
     with t1:
         tampilkan_hasil_mahasiswa(user["nim"], user["nama"])
     with t2:
-        tab_input_nilai_sendiri(user)
-    with t3:
         tab_ganti_password(user)
 
 

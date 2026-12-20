@@ -5,7 +5,7 @@ Aplikasi Streamlit **satu file** (`app.py`) dengan **login 2 peran**:
 | Peran | Login | Bisa apa saja |
 | ----- | ----- | ------------- |
 | 👨‍🏫 **Dosen** | username + password (**daftar sendiri**, bukan akun demo) | Input/ubah nilai mahasiswa · lihat **ranking IPK** semua mahasiswa · unduh **rekap CSV** seluruh data · kelola akun mahasiswa · **ganti password sendiri** |
-| 🎓 **Mahasiswa** | NIM + password (**bisa daftar akun sendiri**) | **Input/mengubah nilai mata kuliahnya sendiri** (semester, mata kuliah, SKS, nilai) · melihat **IPK, IPS, dan rincian nilainya sendiri** — **tanpa ranking** dan tanpa data mahasiswa lain · **ganti password sendiri** |
+| 🎓 **Mahasiswa** | NIM + password (**bisa daftar akun sendiri**) | **Hanya melihat** IPK, IPS, dan rincian nilainya sendiri — nilai **hanya diinput dosen** · **tanpa ranking** dan tanpa data mahasiswa lain · **ganti password sendiri** |
 
 Nilai & akun disimpan di database SQLite (`data_ipk.db`, dibuat otomatis).
 
@@ -68,15 +68,12 @@ Buka `http://localhost:8501`.
 Semua pengguna juga punya tab **🔑 Ganti Password** di dasbornya untuk
 ganti password sendiri.
 
-### Mahasiswa (3 tab)
+### Mahasiswa (2 tab)
 1. **📊 Nilai Saya** — kartu IPK, total SKS, jumlah MK, predikat + progress bar;
    tabel & grafik batang IPS per semester; expander rincian perhitungan tiap
-   mata kuliah; unduh rincian nilai sendiri (CSV). Tidak ada menu/angka ranking.
-2. **✍️ Input Nilai Saya** — tabel `st.data_editor` berisi nilai milik sendiri:
-   tambah/hapus baris, isi **Semester, Mata Kuliah, SKS, Nilai** → tekan
-   **💾 Simpan & Hitung IPK**. IPK langsung dihitung ulang dan tampil di tab
-   *Nilai Saya*. Mengosongkan tabel = menghapus semua nilai milik sendiri.
-3. **🔑 Ganti Password** — ganti password mahasiswa sendiri (password lama +
+   mata kuliah; unduh rincian nilai sendiri (CSV). Tidak ada menu/angka ranking
+   dan **tidak bisa menginput/mengubah nilai** — nilai hanya diinput dosen.
+2. **🔑 Ganti Password** — ganti password mahasiswa sendiri (password lama +
    password baru + konfirmasi) dan atur pertanyaan keamanan untuk lupa password.
 
 ## Pengujian otomatis (AppTest)

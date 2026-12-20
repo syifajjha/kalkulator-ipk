@@ -154,6 +154,8 @@ def main() -> int:
         hash_tersimpan("mahasiswa", "nim", "L300260111"))
     cek("tab Ganti Password muncul untuk mahasiswa",
         ada_key(at, "text_input", "ganti_lama"))
+    cek("mahasiswa hanya melihat nilai (tidak ada editor input)",
+        len(at.data_editor) == 0, f"editor: {len(at.data_editor)}")
 
     # -- 3. Validasi ganti password mahasiswa ------------------------------
     isi_ganti(at, "salahbanget", "baru12345", "baru12345")
@@ -237,6 +239,8 @@ def main() -> int:
         hash_tersimpan("dosen", "username", "dosenlama") == sha("dosenlama"))
     cek("tab Ganti Password muncul untuk dosen",
         ada_key(at, "text_input", "ganti_lama"))
+    cek("dosen punya editor input nilai",
+        len(at.data_editor) >= 1, f"editor: {len(at.data_editor)}")
 
     # -- 7. Ganti password dosen: gagal lalu berhasil ----------------------
     isi_ganti(at, "salah", "dosenbaru1", "dosenbaru1")
