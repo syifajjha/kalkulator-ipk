@@ -15,7 +15,6 @@ import csv
 import io
 import math
 import re
-from pathlib import Path
 
 import pandas as pd
 import streamlit as st
@@ -30,8 +29,6 @@ from openpyxl.utils import get_column_letter
 BOBOT = {"A": 4.0, "AB": 3.5, "B": 3.0, "BC": 2.5, "C": 2.0, "D": 1.0, "E": 0.0}
 DAFTAR_NILAI = list(BOBOT)
 MIME_XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-BASE_DIR = Path(__file__).resolve().parent
-LOGO_PATH = BASE_DIR / "assets" / "logo_ums.png"
 
 DEMO_PROFIL = {
     "nama": "Budi Santoso",
@@ -408,9 +405,6 @@ def main() -> None:
     _style_halaman()
     _init_state()
     _flash()
-
-    if LOGO_PATH.exists():
-        st.image(str(LOGO_PATH), width=300)
 
     st.title("Kalkulator IPK")
     st.caption(

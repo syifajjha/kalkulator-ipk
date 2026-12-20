@@ -26,7 +26,6 @@ streamlit run app.py
 File utama:
 - `app.py` — entry point Streamlit
 - `streamlit_app.py` — implementasi aplikasi kalkulator
-- `assets/logo_ums.png` — logo kampus
 - `.streamlit/config.toml` — tema tampilan
 
 ## Versi statis (GitHub Pages)
