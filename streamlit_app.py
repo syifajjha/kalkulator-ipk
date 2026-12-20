@@ -29,6 +29,7 @@ from openpyxl.utils import get_column_letter
 BOBOT = {"A": 4.0, "AB": 3.5, "B": 3.0, "BC": 2.5, "C": 2.0, "D": 1.0, "E": 0.0}
 DAFTAR_NILAI = list(BOBOT)
 MIME_XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+TUTORIAL_URL = "https://youtu.be/XH5OW46yO8I"
 
 DEMO_PROFIL = {
     "nama": "Budi Santoso",
@@ -339,6 +340,15 @@ def _style_halaman() -> None:
     )
 
 
+@st.dialog("Video Tutorial")
+def _tampilkan_tutorial() -> None:
+    st.markdown(
+        "Tonton video tutorial berikut untuk melihat panduan penggunaan aplikasi. "
+        "Video akan terbuka di YouTube."
+    )
+    st.link_button("Tonton Video di YouTube", TUTORIAL_URL, type="primary", width="stretch")
+
+
 def _flash() -> None:
     pesan = st.session_state.pop("flash", None)
     if not pesan:
@@ -412,15 +422,24 @@ def main() -> None:
         "isi profil dan nilai, lalu unduh rekap Excel."
     )
 
-    kolom_demo, kolom_reset, kolom_catatan = st.columns([1.2, 1, 2.6], vertical_alignment="center")
+    kolom_demo, kolom_video, kolom_reset, kolom_catatan = st.columns(
+        [1.2, 1, 1, 2.3], vertical_alignment="center"
+    )
     with kolom_demo:
         if st.button("Muat Akun Demo", type="primary", width="stretch", key="btn_demo"):
             _muat_demo()
+    with kolom_video:
+        if st.button("Video Tutorial", width="stretch", key="btn_tutorial"):
+            _tampilkan_tutorial()
     with kolom_reset:
         if st.button("Kosongkan Data", width="stretch", key="btn_reset"):
             _kosongkan_data()
     with kolom_catatan:
         st.caption("Data tersimpan selama sesi ini. Unduh Excel untuk menyimpan rekap secara permanen.")
+
+    if "tutorial_pernah_tampil" not in st.session_state:
+        st.session_state.tutorial_pernah_tampil = True
+        _tampilkan_tutorial()
 
     st.divider()
 

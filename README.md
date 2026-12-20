@@ -4,6 +4,9 @@ Aplikasi kalkulator IPS/IPK **tanpa login**. Pengguna bisa langsung mengisi
 profil dan nilai, menghitung IPK, melihat grafik IPS, lalu mengunduh rekap
 dalam format **Excel (.xlsx)** atau CSV.
 
+Saat pertama dibuka, muncul popup **Video Tutorial**. Tombol **Video Tutorial**
+di bagian atas juga bisa dipakai untuk membuka ulang popup tersebut.
+
 ## Akun demo
 
 Karena tidak ada login, akun demo disediakan sebagai data contoh. Klik tombol
