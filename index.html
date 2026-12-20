@@ -339,7 +339,7 @@
     text-transform: uppercase;
     line-height: 1;
   }
-  .profil-body { flex: 1 1 220px; min-width: 0; }
+  .profil-body { flex: 1 1 0; min-width: 0; }
   .profil-label {
     font-size: 0.7rem;
     font-weight: 700;
@@ -655,6 +655,19 @@
     .form.profil-form { grid-template-columns: 1fr; }
     .profil-avatar { width: 48px; height: 48px; border-radius: 14px; font-size: 1.2rem; }
     .profil-actions { width: 100%; justify-content: flex-start; margin-left: 0; }
+    .tabel-ips { min-width: 0; }
+    .tabel-ips th { white-space: normal; }
+    .tabel-ips th, .tabel-ips td { padding: 9px 7px; font-size: 0.8rem; }
+  }
+  @media (max-width: 520px) {
+    .tabel-ips th:nth-child(2),
+    .tabel-ips td:nth-child(2) { display: none; }
+    .tabel-ips th { white-space: nowrap; }
+    .tabel-ips th, .tabel-ips td { padding: 9px 8px; }
+  }
+  .table-scroll-hint { display: none; }
+  @media (max-width: 640px) {
+    .table-scroll-hint { display: block; margin: -4px 0 8px; }
   }
   @media (max-width: 440px) {
     .user-nama { max-width: 140px; }
@@ -813,6 +826,7 @@
                   <button type="button" class="btn btn-secondary btn-sm" id="btn-csv-nilai">Unduh CSV</button>
                 </div>
               </div>
+              <p class="muted small table-scroll-hint">Geser tabel ke samping untuk melihat semua kolom.</p>
               <div class="table-wrap">
                 <table class="table tabel-rincian">
                   <thead>
