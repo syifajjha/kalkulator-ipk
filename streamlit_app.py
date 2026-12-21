@@ -14,6 +14,7 @@ from __future__ import annotations
 import csv
 import io
 import math
+import os
 import re
 
 import pandas as pd
@@ -30,6 +31,9 @@ BOBOT = {"A": 4.0, "AB": 3.5, "B": 3.0, "BC": 2.5, "C": 2.0, "D": 1.0, "E": 0.0}
 DAFTAR_NILAI = list(BOBOT)
 MIME_XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 TUTORIAL_URL = ""  # Isi dengan URL video tutorial yang benar
+
+# Banner paling atas (path aman dari lokasi file, tetap jalan dari folder lain)
+BANNER_PATH = os.path.join(os.path.dirname(__file__), "banner.jpeg")
 
 DEMO_PROFIL = {
     "nama": "Budi Santoso",
@@ -415,6 +419,8 @@ def main() -> None:
         layout="wide",
         initial_sidebar_state="collapsed",
     )
+    if os.path.exists(BANNER_PATH):
+        st.image(BANNER_PATH, width="stretch")
     _style_halaman()
     _init_state()
     _flash()
