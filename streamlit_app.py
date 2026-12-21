@@ -314,10 +314,9 @@ def buat_excel(profil: dict, hasil: dict) -> bytes:
 # APLIKASI STREAMLIT
 # ---------------------------------------------------------------------------
 
-def _style_halaman() -> None:
-    st.markdown(
-        """
-        <style>
+_CSS_HALAMAN = """
+          /* Padding atas HALAMAN hanya dirapatkan di HP (lihat @media di bawah);
+             di laptop tampilan tetap seperti semula. */
           .block-container { max-width: 1100px; padding-top: 1.5rem; padding-bottom: 3rem; }
           h1, h2, h3 { letter-spacing: -0.025em; }
           [data-testid="stMetric"] {
@@ -338,8 +337,82 @@ def _style_halaman() -> None:
           [data-testid="stVerticalBlockBorderWrapper"] { border-radius: 16px; }
           .stButton > button, .stDownloadButton > button { border-radius: 10px; font-weight: 600; }
           .stCaption, [data-testid="stCaptionContainer"] { color: #64748b; }
-        </style>
-        """,
+
+          /* --- BANNER: rapatkan ke judul & perbesar di layar HP --- */
+          /* Sembunyikan wadah <style> agar tidak menyisakan jarak di atas banner */
+          [data-testid="stElementContainer"]:has(.app-style) {
+            display: none !important;
+          }
+          /* Jarak banner -> judul: -8px MENIADAKAN gap flex 16px bawaan sehingga
+             jarak jadi 8px. (stVerticalBlock display:flex + gap:16px) */
+          [data-testid="stElementContainer"]:has([data-testid="stImage"]) {
+            margin-bottom: -8px !important;
+          }
+          [data-testid="stElementContainer"]:has([data-testid="stImage"])
+            + [data-testid="stElementContainer"] {
+            margin-top: 0 !important;
+          }
+          /* Kunci juga jarak di dalam wadah judul */
+          [data-testid="stElementContainer"]:has([data-testid="stImage"])
+            + [data-testid="stElementContainer"] [data-testid="stHeading"],
+          [data-testid="stElementContainer"]:has([data-testid="stImage"])
+            + [data-testid="stElementContainer"] h1 {
+            padding-top: 0 !important;
+            margin-top: 0 !important;
+          }
+          [data-testid="stImage"], [data-testid="stImageContainer"] { margin: 0 !important; }
+          [data-testid="stImage"] img {
+            display: block;
+            width: 100%;
+            height: auto;
+          }
+          /* Hilangkan padding/margin atas judul agar dekat ke banner */
+          h1,
+          [data-testid="stHeading"]:has(h1) {
+            padding-top: 0 !important;
+            margin-top: 0 !important;
+          }
+
+          @media (max-width: 640px) {
+            /* Halaman mulai dekat atas layar */
+            .block-container {
+              padding-top: 0.25rem !important;
+              padding-left: 0.75rem !important;
+              padding-right: 0.75rem !important;
+            }
+            /* Banner selebar layar (menembus padding kiri/kanan halaman).
+               width calc wajib: flex item tidak otomatis melebar oleh margin negatif. */
+            [data-testid="stElementContainer"]:has([data-testid="stImage"]) {
+              margin-left: -0.75rem !important;
+              margin-right: -0.75rem !important;
+              width: calc(100% + 1.5rem) !important;
+              /* Streamlit memasang max-width:100% pada container -> harus dilepas,
+                 kalau tidak lebar tetap terpotong padding halaman. */
+              max-width: none !important;
+              margin-bottom: -10px !important;   /* 16px gap - 10px = 6px */
+            }
+            /* Banner selebar layar & lebih tinggi. Tinggi = 50% lebar layar
+               (HP 390px -> 195px) supaya teks "My GPA" tetap utuh. */
+            [data-testid="stImage"] img {
+              height: min(220px, 50vw);
+              object-fit: cover;
+              object-position: 48% center;
+            }
+          }
+"""
+
+
+def _style_halaman() -> None:
+    """Suntik CSS halaman.
+
+    Penting: CSS dikirim ke st.markdown sebagai SATU BARIS (newline diratakan).
+    Kalau dikirim multi-baris, parser markdown memotong blok HTML pada baris
+    kosong, lalu sisa CSS ikut tampil sebagai teks biasa di halaman.
+    st.html() tidak dipakai karena membuang tag <style> (div jadi kosong).
+    """
+    css = " ".join(_CSS_HALAMAN.split())
+    st.markdown(
+        f'<div class="app-style" style="display:none"><style>{css}</style></div>',
         unsafe_allow_html=True,
     )
 
@@ -419,9 +492,9 @@ def main() -> None:
         layout="wide",
         initial_sidebar_state="collapsed",
     )
+    _style_halaman()
     if os.path.exists(BANNER_PATH):
         st.image(BANNER_PATH, width="stretch")
-    _style_halaman()
     _init_state()
     _flash()
 
