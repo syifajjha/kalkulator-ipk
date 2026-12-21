@@ -487,7 +487,7 @@ def _nama_berkas(profil: dict, ekstensi: str) -> str:
 
 def main() -> None:
     st.set_page_config(
-        page_title="Kalkulator IPK UMS",
+        page_title="My GPA",
         page_icon="🎓",
         layout="wide",
         initial_sidebar_state="collapsed",
@@ -498,7 +498,6 @@ def main() -> None:
     _init_state()
     _flash()
 
-    st.title("Kalkulator IPK")
     st.caption(
         "Hitung IPS, IPK, dan predikat secara otomatis. Tanpa login — "
         "isi profil dan nilai, lalu unduh rekap Excel."
