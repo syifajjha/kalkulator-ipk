@@ -92,7 +92,6 @@ def hitung_ipk(daftar: list[dict]) -> dict:
         item = per_semester[semester]
         ips.append({
             "Semester": semester,
-            "Jumlah Mata Kuliah": item["jumlah_mk"],
             "IPS": item["total_bobot"] / item["jumlah_mk"] if item["jumlah_mk"] else 0.0,
         })
 
@@ -238,7 +237,6 @@ def buat_excel(profil: dict, hasil: dict) -> bytes:
     _isi_sel(ws, baris, 2, "")
     ringkasan = [
         ("IPK", hasil["ipk"], "0.00"),
-        ("Jumlah Mata Kuliah", hasil["jumlah_mk"], None),
         ("Predikat", hasil["predikat"], None),
     ]
     for idx, (label, nilai, fmt) in enumerate(ringkasan, start=baris + 1):
@@ -251,13 +249,12 @@ def buat_excel(profil: dict, hasil: dict) -> bytes:
 
     # Sheet 2: IPS per semester
     ws2 = wb.create_sheet("IPS per Semester")
-    _header(ws2, 1, ["Semester", "Jumlah Mata Kuliah", "IPS"])
+    _header(ws2, 1, ["Semester", "IPS"])
     for idx, s in enumerate(hasil["per_semester"], start=2):
         _isi_sel(ws2, idx, 1, s["Semester"])
-        _isi_sel(ws2, idx, 2, s["Jumlah Mata Kuliah"])
-        _isi_sel(ws2, idx, 3, round(s["IPS"], 2), "0.00")
+        _isi_sel(ws2, idx, 2, round(s["IPS"], 2), "0.00")
     ws2.freeze_panes = "A2"
-    _lebar_kolom(ws2, [12, 20, 10])
+    _lebar_kolom(ws2, [12, 10])
 
     # Sheet 3: rincian nilai
     ws3 = wb.create_sheet("Rincian Nilai")
@@ -350,6 +347,27 @@ _CSS_HALAMAN = """
           [data-testid="stHeading"]:has(h1) {
             padding-top: 0 !important;
             margin-top: 0 !important;
+          }
+
+          @media (max-width: 900px) {
+            /* Kartu hasil (IPK & Predikat) ditumpuk penuh di HP/tablet kecil,
+               supaya predikat panjang seperti "Sangat Memuaskan" tidak terpotong "..." */
+            .st-key-metrik [data-testid="stHorizontalBlock"] { flex-wrap: wrap !important; }
+            .st-key-metrik [data-testid="stColumn"] {
+              width: 100% !important;
+              flex: 1 1 100% !important;
+              min-width: 100% !important;
+            }
+            /* Perkecil angka predikat di layar sempit + izinkan turun baris
+               supaya tidak dipotong menjadi "..." */
+            .st-key-metrik [data-testid="stMetricValue"] {
+              font-size: clamp(1.5rem, 6vw, 2.2rem) !important;
+              line-height: 1.2 !important;
+              white-space: normal !important;
+              overflow: visible !important;
+              text-overflow: clip !important;
+              word-break: normal !important;
+            }
           }
 
           @media (max-width: 640px) {
@@ -556,10 +574,10 @@ def main() -> None:
     hasil = hitung_ipk(st.session_state.nilai_tersimpan)
     ada_nilai = hasil["jumlah_mk"] > 0
 
-    m1, m2, m3 = st.columns(3)
-    m1.metric("IPK", f"{hasil['ipk']:.2f}" if ada_nilai else "—", border=True)
-    m2.metric("Jumlah Mata Kuliah", f"{hasil['jumlah_mk']}", border=True)
-    m3.metric("Predikat", hasil["predikat"] if ada_nilai else "—", border=True)
+    with st.container(key="metrik"):
+        m1, m2 = st.columns(2)
+        m1.metric("IPK", f"{hasil['ipk']:.2f}" if ada_nilai else "—", border=True)
+        m2.metric("Predikat", hasil["predikat"] if ada_nilai else "—", border=True)
 
     if not ada_nilai:
         st.info(
@@ -580,7 +598,6 @@ def main() -> None:
     tabel_ips = pd.DataFrame([
         {
             "Semester": s["Semester"],
-            "Jumlah Mata Kuliah": s["Jumlah Mata Kuliah"],
             "IPS": f"{s['IPS']:.2f}",
         }
         for s in hasil["per_semester"]
