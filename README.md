@@ -34,18 +34,12 @@ File utama:
 - `app.py` — entry point Streamlit
 - `streamlit_app.py` — implementasi aplikasi kalkulator
 - `.streamlit/config.toml` — tema tampilan
-- `banner.jpeg` — banner versi **lanskap** (rasio 4:1, 1600×400) untuk laptop / HP landscape
-- `banner_potrait.jpeg` — banner versi **potret** (rasio 2:1, 1200×600) untuk HP tegak;
-  dibuat dari gambar yang sama + bidang biru di atas/bawah (isi gambar tidak dipotong/di-zoom)
+- `newbanner.jpeg` — banner di paling atas halaman (desain utuh 1600×900, rasio 16:9).
+  Satu gambar dipakai untuk semua ukuran layar; tinggi mengikuti rasio asli file,
+  jadi tidak pernah ter-crop (kontainer `st.container(key="banner")` → `.st-key-banner`).
 
-Banner dipilih otomatis sesuai orientasi layar lewat `@media (orientation: portrait)`
-(pasangan `st.container(key=...)` → kelas `.st-key-banner_potret` / `.st-key-banner_lanskap`).
-Tinggi gambar selalu mengikuti rasio asli file, jadi tidak pernah ter-crop.
-
-> Catatan: file `banner.jpeg` aslinya 1600×400 dan **desainnya sudah terpotong di
-tepi bawah** (huruf “GPA” dan kertas sobek berhenti di batas file). Kalau ada file
-desain versi utuh (mis. 1600×900), ganti `banner.jpeg` dengan file itu agar hasilnya
-lebih rapi.
+> File `banner.jpeg` (1600×400) dan `banner_potrait.jpeg` (1200×600) adalah banner
+> lama dan **tidak dipakai lagi** oleh aplikasi. Boleh dihapus dari repo.
 
 ## Versi statis (GitHub Pages)
 
