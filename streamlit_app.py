@@ -46,12 +46,12 @@ DEMO_PROFIL = {
 }
 
 DEMO_NILAI = [
-    {"Semester": 1, "Mata Kuliah": "Dasar Pemrograman", "SKS": 3, "Nilai": "A"},
-    {"Semester": 1, "Mata Kuliah": "Matematika Dasar", "SKS": 2, "Nilai": "B"},
-    {"Semester": 1, "Mata Kuliah": "Pengantar Teknologi Informasi", "SKS": 2, "Nilai": "A"},
-    {"Semester": 2, "Mata Kuliah": "Struktur Data", "SKS": 3, "Nilai": "AB"},
-    {"Semester": 2, "Mata Kuliah": "Basis Data", "SKS": 4, "Nilai": "A"},
-    {"Semester": 2, "Mata Kuliah": "Jaringan Komputer", "SKS": 3, "Nilai": "B"},
+    {"Semester": 1, "Nilai": "A"},
+    {"Semester": 1, "Nilai": "B"},
+    {"Semester": 1, "Nilai": "A"},
+    {"Semester": 2, "Nilai": "AB"},
+    {"Semester": 2, "Nilai": "A"},
+    {"Semester": 2, "Nilai": "B"},
 ]
 
 HEADER_FILL = PatternFill("solid", fgColor="4F46E5")
@@ -76,34 +76,30 @@ def predikat(ipk: float) -> str:
 
 
 def hitung_ipk(daftar: list[dict]) -> dict:
-    """Hitung IPS per semester dan IPK dari daftar nilai yang valid."""
+    """Hitung IPS per semester dan IPK dari daftar nilai yang valid.
+
+    Setiap baris = satu mata kuliah, jadi semua mata kuliah berbobot sama
+    (1 SKS): IPK adalah rata-rata bobot nilai.
+    """
     per_semester: dict[int, dict] = {}
-    total_mutu = 0.0
-    total_sks = 0
+    total_bobot = 0.0
     detail: list[dict] = []
 
     for n in daftar:
         bobot = BOBOT.get(str(n.get("Nilai", "")))
         semester = int(n.get("Semester", 0))
-        sks = int(n.get("SKS", 0))
-        if bobot is None or semester <= 0 or sks <= 0:
+        if bobot is None or semester <= 0:
             continue
-        mutu = bobot * sks
-        total_mutu += mutu
-        total_sks += sks
+        total_bobot += bobot
         detail.append({
             "Semester": semester,
-            "Mata Kuliah": str(n.get("Mata Kuliah", "")),
-            "SKS": sks,
             "Nilai": str(n.get("Nilai", "")),
             "Bobot": bobot,
-            "Bobot x SKS": mutu,
         })
         if semester not in per_semester:
-            per_semester[semester] = {"Semester": semester, "total_mutu": 0.0, "total_sks": 0, "jumlah_mk": 0}
+            per_semester[semester] = {"Semester": semester, "total_bobot": 0.0, "jumlah_mk": 0}
         item = per_semester[semester]
-        item["total_mutu"] += mutu
-        item["total_sks"] += sks
+        item["total_bobot"] += bobot
         item["jumlah_mk"] += 1
 
     ips = []
@@ -112,18 +108,17 @@ def hitung_ipk(daftar: list[dict]) -> dict:
         ips.append({
             "Semester": semester,
             "Jumlah Mata Kuliah": item["jumlah_mk"],
-            "Total SKS": item["total_sks"],
-            "IPS": item["total_mutu"] / item["total_sks"] if item["total_sks"] else 0.0,
+            "IPS": item["total_bobot"] / item["jumlah_mk"] if item["jumlah_mk"] else 0.0,
         })
 
-    ipk = total_mutu / total_sks if total_sks else 0.0
+    jumlah_mk = len(detail)
+    ipk = total_bobot / jumlah_mk if jumlah_mk else 0.0
     detail.sort(key=lambda x: x["Semester"])
 
     return {
         "ipk": ipk,
-        "total_sks": total_sks,
-        "jumlah_mk": len(detail),
-        "predikat": predikat(ipk) if total_sks else "—",
+        "jumlah_mk": jumlah_mk,
+        "predikat": predikat(ipk) if jumlah_mk else "—",
         "per_semester": ips,
         "detail": detail,
     }
@@ -159,27 +154,17 @@ def validasi_nilai(df: pd.DataFrame) -> tuple[list[dict], list[str]]:
 
     for posisi, (_, row) in enumerate(df.iterrows(), start=1):
         semester = row.get("Semester")
-        mata_kuliah = row.get("Mata Kuliah")
-        sks = row.get("SKS")
         nilai = row.get("Nilai")
 
-        if all(_kosong(x) for x in (semester, mata_kuliah, sks, nilai)):
+        if all(_kosong(x) for x in (semester, nilai)):
             continue
 
         sem = _int_positif(semester)
-        sks_angka = _int_positif(sks)
-        mk = str(mata_kuliah).strip() if not _kosong(mata_kuliah) else ""
         nilai_teks = str(nilai).strip() if not _kosong(nilai) else ""
 
         pesan = ""
         if sem is None:
             pesan = "Semester harus bilangan bulat positif."
-        elif not mk:
-            pesan = "Mata kuliah wajib diisi."
-        elif len(mk) > 100:
-            pesan = "Nama mata kuliah maksimal 100 karakter."
-        elif sks_angka is None:
-            pesan = "SKS harus bilangan bulat positif."
         elif nilai_teks not in BOBOT:
             pesan = "Nilai wajib dipilih."
 
@@ -188,8 +173,6 @@ def validasi_nilai(df: pd.DataFrame) -> tuple[list[dict], list[str]]:
         else:
             baris_bersih.append({
                 "Semester": sem,
-                "Mata Kuliah": mk,
-                "SKS": sks_angka,
                 "Nilai": nilai_teks,
             })
 
@@ -216,15 +199,12 @@ def _sel_csv(nilai) -> str:
 def buat_csv(hasil: dict) -> bytes:
     keluaran = io.StringIO()
     penulis = csv.writer(keluaran, lineterminator="\r\n")
-    penulis.writerow(["Semester", "Mata Kuliah", "SKS", "Nilai", "Bobot", "Bobot x SKS"])
+    penulis.writerow(["Semester", "Nilai", "Bobot"])
     for n in hasil["detail"]:
         penulis.writerow([
             _sel_csv(n["Semester"]),
-            _sel_csv(n["Mata Kuliah"]),
-            _sel_csv(n["SKS"]),
             _sel_csv(n["Nilai"]),
             _sel_csv(n["Bobot"]),
-            _sel_csv(n["Bobot x SKS"]),
         ])
     return keluaran.getvalue().encode("utf-8-sig")
 
@@ -273,7 +253,6 @@ def buat_excel(profil: dict, hasil: dict) -> bytes:
     _isi_sel(ws, baris, 2, "")
     ringkasan = [
         ("IPK", hasil["ipk"], "0.00"),
-        ("Total SKS", hasil["total_sks"], None),
         ("Jumlah Mata Kuliah", hasil["jumlah_mk"], None),
         ("Predikat", hasil["predikat"], None),
     ]
@@ -287,27 +266,23 @@ def buat_excel(profil: dict, hasil: dict) -> bytes:
 
     # Sheet 2: IPS per semester
     ws2 = wb.create_sheet("IPS per Semester")
-    _header(ws2, 1, ["Semester", "Jumlah Mata Kuliah", "Total SKS", "IPS"])
+    _header(ws2, 1, ["Semester", "Jumlah Mata Kuliah", "IPS"])
     for idx, s in enumerate(hasil["per_semester"], start=2):
         _isi_sel(ws2, idx, 1, s["Semester"])
         _isi_sel(ws2, idx, 2, s["Jumlah Mata Kuliah"])
-        _isi_sel(ws2, idx, 3, s["Total SKS"])
-        _isi_sel(ws2, idx, 4, round(s["IPS"], 2), "0.00")
+        _isi_sel(ws2, idx, 3, round(s["IPS"], 2), "0.00")
     ws2.freeze_panes = "A2"
-    _lebar_kolom(ws2, [12, 20, 12, 10])
+    _lebar_kolom(ws2, [12, 20, 10])
 
     # Sheet 3: rincian nilai
     ws3 = wb.create_sheet("Rincian Nilai")
-    _header(ws3, 1, ["Semester", "Mata Kuliah", "SKS", "Nilai", "Bobot", "Bobot x SKS"])
+    _header(ws3, 1, ["Semester", "Nilai", "Bobot"])
     for idx, n in enumerate(hasil["detail"], start=2):
         _isi_sel(ws3, idx, 1, n["Semester"])
-        _isi_sel(ws3, idx, 2, n["Mata Kuliah"])
-        _isi_sel(ws3, idx, 3, n["SKS"])
-        _isi_sel(ws3, idx, 4, n["Nilai"])
-        _isi_sel(ws3, idx, 5, n["Bobot"])
-        _isi_sel(ws3, idx, 6, n["Bobot x SKS"])
+        _isi_sel(ws3, idx, 2, n["Nilai"])
+        _isi_sel(ws3, idx, 3, n["Bobot"])
     ws3.freeze_panes = "A2"
-    _lebar_kolom(ws3, [12, 38, 8, 8, 10, 14])
+    _lebar_kolom(ws3, [12, 8, 10])
 
     keluaran = io.BytesIO()
     wb.save(keluaran)
@@ -581,11 +556,11 @@ def main() -> None:
     with st.container(border=True):
         st.subheader("Input Nilai")
         st.caption(
-            "Tambahkan baris dengan tombol + di tabel. Semester dan SKS harus bilangan bulat positif. "
-            "Klik Simpan & Hitung IPK setelah selesai."
+            "Tambahkan baris dengan tombol + di tabel, isi Semester dan Nilai. "
+            "Semester harus bilangan bulat positif. Klik Simpan & Hitung IPK setelah selesai."
         )
 
-        kolom_tabel = ["Semester", "Mata Kuliah", "SKS", "Nilai"]
+        kolom_tabel = ["Semester", "Nilai"]
         df_awal = pd.DataFrame(st.session_state.nilai_tersimpan, columns=kolom_tabel)
         edited = st.data_editor(
             df_awal,
@@ -595,8 +570,6 @@ def main() -> None:
             key=f"editor_nilai_{st.session_state.editor_version}",
             column_config={
                 "Semester": st.column_config.NumberColumn("Semester", min_value=1, step=1, format="%d"),
-                "Mata Kuliah": st.column_config.TextColumn("Mata Kuliah", max_chars=100),
-                "SKS": st.column_config.NumberColumn("SKS", min_value=1, step=1, format="%d"),
                 "Nilai": st.column_config.SelectboxColumn("Nilai", options=DAFTAR_NILAI, required=True),
             },
         )
@@ -615,11 +588,10 @@ def main() -> None:
     hasil = hitung_ipk(st.session_state.nilai_tersimpan)
     ada_nilai = hasil["jumlah_mk"] > 0
 
-    m1, m2, m3, m4 = st.columns(4)
+    m1, m2, m3 = st.columns(3)
     m1.metric("IPK", f"{hasil['ipk']:.2f}" if ada_nilai else "—", border=True)
-    m2.metric("Total SKS", f"{hasil['total_sks']}", border=True)
-    m3.metric("Jumlah Mata Kuliah", f"{hasil['jumlah_mk']}", border=True)
-    m4.metric("Predikat", hasil["predikat"] if ada_nilai else "—", border=True)
+    m2.metric("Jumlah Mata Kuliah", f"{hasil['jumlah_mk']}", border=True)
+    m3.metric("Predikat", hasil["predikat"] if ada_nilai else "—", border=True)
 
     if not ada_nilai:
         st.info(
@@ -641,7 +613,6 @@ def main() -> None:
         {
             "Semester": s["Semester"],
             "Jumlah Mata Kuliah": s["Jumlah Mata Kuliah"],
-            "Total SKS": s["Total SKS"],
             "IPS": f"{s['IPS']:.2f}",
         }
         for s in hasil["per_semester"]

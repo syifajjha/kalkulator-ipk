@@ -19,7 +19,11 @@ Karena tidak ada login, akun demo disediakan sebagai data contoh. Klik tombol
 - Nama: Budi Santoso
 - NIM: 2024001
 - Program Studi: Teknik Informatika
-- IPK demo: 3.62 — Cumlaude
+- IPK demo: 3.58 — Cumlaude
+
+Setiap baris pada tabel nilai = **satu mata kuliah**; user hanya mengisi
+**Semester** dan **Nilai**. Karena SKS tidak diinput, semua mata kuliah
+dianggap berbobot sama (1 SKS), sehingga IPK = rata-rata bobot nilai.
 
 ## Menjalankan versi Streamlit
 
