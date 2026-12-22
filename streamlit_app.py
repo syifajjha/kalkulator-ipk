@@ -30,7 +30,10 @@ from openpyxl.utils import get_column_letter
 BOBOT = {"A": 4.0, "AB": 3.5, "B": 3.0, "BC": 2.5, "C": 2.0, "D": 1.0, "E": 0.0}
 DAFTAR_NILAI = list(BOBOT)
 MIME_XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-TUTORIAL_URL = ""  # Isi dengan URL video tutorial yang benar
+TUTORIAL_URL = ""  # Opsional: link YouTube; dipakai hanya jika file video lokal tidak ada
+
+# Video tutorial: file MP4 di folder proyek (path aman dari lokasi file).
+VIDEO_TUTORIAL = os.path.join(os.path.dirname(__file__), "IMG_1111.MP4")
 
 # Banner paling atas (path aman dari lokasi file, tetap jalan dari folder lain).
 # Satu gambar saja untuk semua layar: newbanner.jpeg (desain utuh 1600x900, 16:9).
@@ -428,16 +431,21 @@ def _tampilkan_banner() -> None:
         st.image(BANNER, width="stretch")
 
 
-@st.dialog("Video Tutorial")
+@st.dialog("Video Tutorial", width="large")
 def _tampilkan_tutorial() -> None:
-    if TUTORIAL_URL:
+    if os.path.exists(VIDEO_TUTORIAL):
+        st.markdown(
+            "Tonton video tutorial berikut untuk melihat panduan penggunaan aplikasi."
+        )
+        st.video(VIDEO_TUTORIAL, width="stretch")
+    elif TUTORIAL_URL:
         st.markdown(
             "Tonton video tutorial berikut untuk melihat panduan penggunaan aplikasi. "
             "Video akan terbuka di YouTube."
         )
         st.link_button("Tonton Video di YouTube", TUTORIAL_URL, type="primary", width="stretch")
     else:
-        st.info("Link video tutorial belum tersedia. Silakan hubungi pengelola.")
+        st.info("Video tutorial belum tersedia. Silakan hubungi pengelola.")
 
 
 def _flash() -> None:

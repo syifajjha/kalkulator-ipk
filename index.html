@@ -287,6 +287,14 @@
   .video-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
   .video-info strong { font-size: 0.95rem; }
   .video-info span { font-size: 0.8rem; color: var(--teks-lembut); }
+  .video-player {
+    display: block;
+    width: 100%;
+    max-height: 70vh;
+    margin: 6px 0 18px;
+    border-radius: 14px;
+    background: #0f172a;
+  }
   .user-info { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.25; min-width: 0; }
   .user-nama {
     font-size: 0.84rem;
@@ -907,6 +915,10 @@
       <button type="button" class="modal-close" id="btn-tutorial-x" aria-label="Tutup video tutorial">&times;</button>
     </div>
     <p>Tonton video tutorial berikut untuk melihat panduan penggunaan aplikasi.</p>
+    <video class="video-player" id="video-tutorial" controls playsinline preload="metadata">
+      <source src="IMG_1111.MP4" type="video/mp4">
+      Browser kamu tidak mendukung pemutar video HTML5.
+    </video>
     <a class="video-link" id="video-link-tutorial" href="#" target="_blank" rel="noopener" hidden>
       <span class="video-play" aria-hidden="true">&#9654;</span>
       <span class="video-info">
@@ -1518,6 +1530,7 @@
   var btnTutorialTutup = $('btn-tutorial-tutup');
   var btnTutorialX = $('btn-tutorial-x');
   var videoLinkTutorial = $('video-link-tutorial');
+  var videoTutorial = $('video-tutorial');
   var videoTutorialKosong = $('video-tutorial-kosong');
   var profilMsg = $('profil-msg');
   var formProfil = $('form-profil');
@@ -1624,14 +1637,20 @@
   }
 
   function perbaruiLinkTutorial() {
-    if (!videoLinkTutorial || !videoTutorialKosong) return;
-    if (URL_VIDEO_TUTORIAL) {
-      videoLinkTutorial.href = URL_VIDEO_TUTORIAL;
-      videoLinkTutorial.hidden = false;
-      videoTutorialKosong.hidden = true;
+    var adaVideo = !!(videoTutorial && videoTutorial.querySelector('source'));
+    if (adaVideo) {
+      videoTutorial.hidden = false;
+      if (videoLinkTutorial) videoLinkTutorial.hidden = true;
+      if (videoTutorialKosong) videoTutorialKosong.hidden = true;
+    } else if (URL_VIDEO_TUTORIAL) {
+      if (videoLinkTutorial) {
+        videoLinkTutorial.href = URL_VIDEO_TUTORIAL;
+        videoLinkTutorial.hidden = false;
+      }
+      if (videoTutorialKosong) videoTutorialKosong.hidden = true;
     } else {
-      videoLinkTutorial.hidden = true;
-      videoTutorialKosong.hidden = false;
+      if (videoLinkTutorial) videoLinkTutorial.hidden = true;
+      if (videoTutorialKosong) videoTutorialKosong.hidden = false;
     }
   }
 
@@ -1645,6 +1664,9 @@
   function tutupModalTutorial(tandaiDilihat) {
     if (modalTutorial.hidden) return;
     modalTutorial.hidden = true;
+    if (videoTutorial && !videoTutorial.hidden) {
+      try { videoTutorial.pause(); } catch (e) {}
+    }
     if (tandaiDilihat !== false) {
       tulisJSONPenyimpanan(KUNCI_TUTORIAL, true);
     }
