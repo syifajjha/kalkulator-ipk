@@ -32,8 +32,13 @@ DAFTAR_NILAI = list(BOBOT)
 MIME_XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 TUTORIAL_URL = ""  # Isi dengan URL video tutorial yang benar
 
-# Banner paling atas (path aman dari lokasi file, tetap jalan dari folder lain)
-BANNER_PATH = os.path.join(os.path.dirname(__file__), "banner.jpeg")
+# Banner paling atas (path aman dari lokasi file, tetap jalan dari folder lain).
+# Dua versi gambar: lanskap (layar lebar) dan potret (HP tegak), supaya
+# gambar tidak pernah dipotong/di-zoom. Kalau file potret belum ada,
+# versi lanskap dipakai untuk keduanya.
+_DIR_APP = os.path.dirname(__file__)
+BANNER_LANSKAP = os.path.join(_DIR_APP, "banner.jpeg")
+BANNER_POTRET = os.path.join(_DIR_APP, "banner_potrait.jpeg")
 
 DEMO_PROFIL = {
     "nama": "Budi Santoso",
@@ -338,33 +343,30 @@ _CSS_HALAMAN = """
           .stButton > button, .stDownloadButton > button { border-radius: 10px; font-weight: 600; }
           .stCaption, [data-testid="stCaptionContainer"] { color: #64748b; }
 
-          /* --- BANNER: rapatkan ke judul & perbesar di layar HP --- */
+          /* --- BANNER: versi potret & lanskap, SELALU utuh (tanpa crop/zoom) --- */
           /* Sembunyikan wadah <style> agar tidak menyisakan jarak di atas banner */
-          [data-testid="stElementContainer"]:has(.app-style) {
+          .app-style, [data-testid="stElementContainer"]:has(.app-style) {
             display: none !important;
           }
-          /* Jarak banner -> judul: -8px MENIADAKAN gap flex 16px bawaan sehingga
-             jarak jadi 8px. (stVerticalBlock display:flex + gap:16px) */
-          [data-testid="stElementContainer"]:has([data-testid="stImage"]) {
-            margin-bottom: -8px !important;
-          }
-          [data-testid="stElementContainer"]:has([data-testid="stImage"])
-            + [data-testid="stElementContainer"] {
-            margin-top: 0 !important;
-          }
-          /* Kunci juga jarak di dalam wadah judul */
-          [data-testid="stElementContainer"]:has([data-testid="stImage"])
-            + [data-testid="stElementContainer"] [data-testid="stHeading"],
-          [data-testid="stElementContainer"]:has([data-testid="stImage"])
-            + [data-testid="stElementContainer"] h1 {
-            padding-top: 0 !important;
-            margin-top: 0 !important;
-          }
           [data-testid="stImage"], [data-testid="stImageContainer"] { margin: 0 !important; }
+          /* Kunci ukuran gambar: lebar penuh, TINGGI MENGIKUTI RASIO ASLI.
+             Dengan `object-fit: contain` + `height: auto`, gambar tidak mungkin
+             terpotong maupun di-zoom, apa pun orientasi layarnya. */
           [data-testid="stImage"] img {
             display: block;
-            width: 100%;
-            height: auto;
+            width: 100% !important;
+            height: auto !important;
+            max-height: none !important;
+            object-fit: contain !important;
+            object-position: center !important;
+          }
+          /* Default (layar lebar / HP landscape): tampilkan versi lanskap */
+          .st-key-banner_potret { display: none !important; }
+          .st-key-banner_lanskap { display: block !important; }
+          /* Layar tegak (HP potrait): ganti ke versi potret */
+          @media (orientation: portrait) {
+            .st-key-banner_potret { display: block !important; }
+            .st-key-banner_lanskap { display: none !important; }
           }
           /* Hilangkan padding/margin atas judul agar dekat ke banner */
           h1,
@@ -381,25 +383,18 @@ _CSS_HALAMAN = """
               padding-right: 0.75rem !important;
             }
             /* Banner selebar layar (menembus padding kiri/kanan halaman).
-               width calc wajib: flex item tidak otomatis melebar oleh margin negatif. */
-            [data-testid="stElementContainer"]:has([data-testid="stImage"]) {
+               width calc wajib: flex item tidak otomatis melebar oleh margin negatif.
+               CATATAN: selector memakai kelas kunci kontainer (.st-key-banner_*)
+               karena Streamlit 1.50+ tidak lagi memakai testid stElementContainer. */
+            .st-key-banner_potret,
+            .st-key-banner_lanskap {
               margin-left: -0.75rem !important;
               margin-right: -0.75rem !important;
               width: calc(100% + 1.5rem) !important;
               /* Streamlit memasang max-width:100% pada container -> harus dilepas,
                  kalau tidak lebar tetap terpotong padding halaman. */
               max-width: none !important;
-              margin-bottom: -10px !important;   /* 16px gap - 10px = 6px */
-            }
-            /* Banner selebar layar, tinggi mengikuti rasio asli gambar
-               (seperti gambar header Google Form): tidak di-crop / di-zoom,
-               jadi di HP potrait maupun landscape selalu utuh. */
-            [data-testid="stImage"] img {
-              width: 100% !important;
-              height: auto !important;
-              max-height: none !important;
-              object-fit: contain !important;
-              object-position: center !important;
+              margin-bottom: -0.5rem !important;   /* rapatkan banner ke teks di bawahnya */
             }
           }
 """
@@ -418,6 +413,23 @@ def _style_halaman() -> None:
         f'<div class="app-style" style="display:none"><style>{css}</style></div>',
         unsafe_allow_html=True,
     )
+
+
+def _tampilkan_banner() -> None:
+    """Pasang banner sesuai orientasi layar (potret / lanskap).
+
+    Kedua versi gambar dirender, lalu CSS (lihat _CSS_HALAMAN) menyembunyikan
+    salah satunya: layar tegak memakai banner potret, layar lebar memakai
+    banner lanskap. Gambar tampil utuh dengan rasio aslinya, tanpa crop/zoom.
+    """
+    if not (os.path.exists(BANNER_LANSKAP) or os.path.exists(BANNER_POTRET)):
+        return
+    potret = BANNER_POTRET if os.path.exists(BANNER_POTRET) else BANNER_LANSKAP
+    lanskap = BANNER_LANSKAP if os.path.exists(BANNER_LANSKAP) else BANNER_POTRET
+    with st.container(key="banner_potret"):
+        st.image(potret, width="stretch")
+    with st.container(key="banner_lanskap"):
+        st.image(lanskap, width="stretch")
 
 
 @st.dialog("Video Tutorial")
@@ -496,8 +508,7 @@ def main() -> None:
         initial_sidebar_state="collapsed",
     )
     _style_halaman()
-    if os.path.exists(BANNER_PATH):
-        st.image(BANNER_PATH, width="stretch")
+    _tampilkan_banner()
     _init_state()
     _flash()
 
