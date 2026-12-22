@@ -366,6 +366,23 @@ _CSS_HALAMAN = """
             clip-path: none !important;
             border-radius: 0 !important;
           }
+          /* Paksa SELURUH rantai wadah banner selebar induknya.
+             Streamlit `width="stretch"` menyuntik lebar piksel inline (mis. 504px,
+             lebih lebar dari layar HP), lalu container ikut mengecil-mengejar angka
+             itu sehingga gambar melebihi layar dan terpotong di kiri/kanan. */
+          .st-key-banner,
+          .st-key-banner [data-testid="stElementContainer"],
+          .st-key-banner [data-testid="stFullScreenFrame"],
+          .st-key-banner [width],
+          .st-key-banner [data-testid="stImage"],
+          .st-key-banner [data-testid="stImageContainer"] {
+            width: 100% !important;
+            max-width: 100% !important;
+            min-width: 0 !important;
+            margin-left: 0 !important;
+            margin-right: 0 !important;
+            overflow: visible !important;
+          }
           /* Wadah banner: jangan memotong apa pun (tanpa overflow hidden / radius) */
           .st-key-banner { overflow: visible !important; border-radius: 0 !important; }
           /* Hilangkan padding/margin atas judul agar dekat ke banner */
@@ -376,6 +393,11 @@ _CSS_HALAMAN = """
           }
 
           @media (max-width: 640px) {
+            /* Header Streamlit menumpuk di atas halaman (position: absolute, 60px)
+               sehingga menutupi bagian atas banner. Di HP header disembunyikan
+               supaya banner tampil utuh mulai dari tepi paling atas. */
+            header[data-testid="stHeader"],
+            [data-testid="stToolbar"] { display: none !important; }
             /* Halaman mulai dekat atas layar */
             .block-container {
               padding-top: 0.25rem !important;
