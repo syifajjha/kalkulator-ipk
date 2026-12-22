@@ -391,12 +391,15 @@ _CSS_HALAMAN = """
               max-width: none !important;
               margin-bottom: -10px !important;   /* 16px gap - 10px = 6px */
             }
-            /* Banner selebar layar & lebih tinggi. Tinggi = 50% lebar layar
-               (HP 390px -> 195px) supaya teks "My GPA" tetap utuh. */
+            /* Banner selebar layar, tinggi mengikuti rasio asli gambar
+               (seperti gambar header Google Form): tidak di-crop / di-zoom,
+               jadi di HP potrait maupun landscape selalu utuh. */
             [data-testid="stImage"] img {
-              height: min(220px, 50vw);
-              object-fit: cover;
-              object-position: 48% center;
+              width: 100% !important;
+              height: auto !important;
+              max-height: none !important;
+              object-fit: contain !important;
+              object-position: center !important;
             }
           }
 """
