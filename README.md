@@ -57,7 +57,12 @@ menyimpan data selama sesi Streamlit berjalan.
 Panduan narasi untuk mempresentasikan aplikasi ada di folder `presentasi/`:
 
 - `presentasi/index.html` — versi web (buka di browser, bisa dicetak ke PDF)
-- `presentasi/Script_Presentasi_Kalkulator_IPK.docx` — versi Word
+- `presentasi/Script_Presentasi_Streamlit_dan_Cara_Akses_Browser.docx` — versi Word
+
+**Akses online (publik, bisa dibuka dari device mana pun):**
+
+- Script presentasi (web): https://syifajjha.github.io/kalkulator-ipk/presentasi/
+- Unduh versi Word: https://syifajjha.github.io/kalkulator-ipk/presentasi/Script_Presentasi_Streamlit_dan_Cara_Akses_Browser.docx
 
 Catatan: `index.html` di folder utama adalah **aplikasi versi statis**, bukan
 script presentasi.
