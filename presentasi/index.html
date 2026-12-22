@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Script Presentasi — Streamlit, Kode, dan Cara Akses di Browser</title>
+<meta name="description" content="Panduan presentasi lengkap: apa itu Streamlit, kenapa kode Python bisa diakses di browser, requirements.txt, virtual environment, dan bedah kode streamlit_app.py dari awal sampai akhir.">
+<style>
+:root{
+  --ungu:#4f46e5; --ungu-tua:#4338ca; --ungu-muda:#eef2ff;
+  --teks:#1e293b; --lembut:#64748b; --garis:#e6ebf4; --latar:#f6f7fb; --kartu:#fff;
+  --radius:18px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; background:var(--latar); color:var(--teks);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  line-height:1.65; -webkit-text-size-adjust:100%;
+}
+a{color:var(--ungu);text-decoration:none}
+a:hover{text-decoration:underline}
+
+.topbar{
+  position:sticky; top:0; z-index:40; background:rgba(255,255,255,.88);
+  backdrop-filter:blur(10px); border-bottom:1px solid var(--garis);
+}
+.topbar-inner{
+  max-width:1240px; margin:0 auto; padding:12px 24px; display:flex;
+  align-items:center; gap:16px;
+}
+.logo{
+  width:34px;height:34px;border-radius:10px;flex:0 0 auto;
+  background:linear-gradient(135deg,#6366f1,#4338ca);color:#fff;
+  display:grid;place-items:center;font-weight:800;font-size:15px;
+}
+.topbar h1{font-size:15px;margin:0;letter-spacing:-.01em;font-weight:800}
+.topbar p{margin:0;font-size:12px;color:var(--lembut)}
+.topbar .spacer{flex:1}
+.btn-cetak{
+  border:1px solid var(--garis); background:#fff; color:var(--teks);
+  font:inherit; font-size:13px; font-weight:600; padding:8px 14px;
+  border-radius:10px; cursor:pointer;
+}
+.btn-cetak:hover{background:var(--ungu-muda); border-color:#c7d2fe; color:var(--ungu-tua)}
+.progress{height:3px;background:transparent}
+.progress span{display:block;height:3px;width:0;background:var(--ungu)}
+
+.layout{
+  max-width:1240px; margin:0 auto; padding:32px 24px 96px;
+  display:grid; grid-template-columns:280px minmax(0,1fr); gap:36px;
+}
+.toc{position:sticky; top:92px; align-self:start; max-height:calc(100vh - 130px); overflow:auto; font-size:13.5px}
+.toc .toc-judul{
+  font-size:11px; text-transform:uppercase; letter-spacing:.08em;
+  color:var(--lembut); font-weight:800; margin:0 0 10px 12px;
+}
+.toc a{
+  display:block; padding:7px 12px; margin-bottom:2px; border-radius:9px;
+  color:var(--lembut); border-left:2px solid transparent; line-height:1.4;
+}
+.toc a:hover{background:#fff; color:var(--ungu-tua); text-decoration:none}
+.toc a.aktif{background:var(--ungu-muda); color:var(--ungu-tua); border-left-color:var(--ungu); font-weight:600}
+
+main{min-width:0}
+.hero{
+  background:linear-gradient(150deg,#eef2ff 0%,#fff 62%);
+  border:1px solid var(--garis); border-radius:22px; padding:34px 38px; margin-bottom:26px;
+  box-shadow:0 8px 28px rgba(30,41,59,.05);
+}
+.hero .eyebrow{
+  display:inline-block; font-size:11.5px; font-weight:800; letter-spacing:.09em;
+  text-transform:uppercase; color:var(--ungu-tua); background:#e0e7ff;
+  padding:5px 11px; border-radius:999px; margin-bottom:14px;
+}
+.hero h1{font-size:29px;line-height:1.25;margin:0 0 10px;letter-spacing:-.03em}
+.hero p.lead{margin:0;color:#475569;font-size:15px;max-width:74ch}
+.meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.meta div{
+  background:#fff;border:1px solid var(--garis);border-radius:12px;
+  padding:9px 13px;font-size:12.5px;color:var(--lembut);
+}
+.meta strong{display:block;color:var(--teks);font-size:12.5px;margin-top:1px}
+
+section{
+  background:var(--kartu); border:1px solid var(--garis); border-radius:var(--radius);
+  padding:30px 34px; margin-bottom:24px; box-shadow:0 4px 18px rgba(30,41,59,.04);
+  scroll-margin-top:96px;
+}
+h2{
+  font-size:21px; line-height:1.35; margin:0 0 18px; letter-spacing:-.025em;
+  padding-bottom:14px; border-bottom:1px solid #eef2f8;
+  display:flex; flex-wrap:wrap; align-items:baseline; gap:10px;
+}
+h2 .chip{
+  font-size:11px; font-weight:700; color:var(--ungu-tua); background:var(--ungu-muda);
+  border-radius:999px; padding:3px 9px; letter-spacing:.02em; white-space:nowrap;
+}
+h3{font-size:16px; margin:26px 0 10px; color:#312e81; letter-spacing:-.01em}
+h4{font-size:14.5px; margin:22px 0 8px; color:#3730a3}
+h3:first-of-type{margin-top:6px}
+p{margin:12px 0; font-size:15px; color:#354052}
+ul,ol{margin:12px 0; padding-left:24px}
+li{margin:7px 0; font-size:15px; color:#354052}
+li>strong{color:var(--teks)}
+code{
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Courier New",monospace;
+  background:var(--ungu-muda); color:#3730a3; padding:2px 6px; border-radius:6px;
+  font-size:.88em; word-break:break-word;
+}
+.blok-kode{position:relative;margin:16px 0}
+.blok-kode pre{
+  margin:0; background:#0f172a; color:#e2e8f0; border-radius:13px;
+  padding:18px 18px 16px; overflow:auto; font-size:12.8px; line-height:1.65;
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Courier New",monospace;
+  tab-size:2;
+}
+.blok-kode pre code{background:none;color:inherit;padding:0;font-size:inherit}
+.salin{
+  position:absolute; top:10px; right:10px; border:1px solid #334155;
+  background:#1e293b; color:#cbd5e1; font:inherit; font-size:11px; font-weight:600;
+  padding:5px 10px; border-radius:8px; cursor:pointer; opacity:.75;
+}
+.blok-kode pre:hover + .salin,.salin:focus{opacity:1}
+.salin:hover{background:#334155;color:#fff}
+
+.kotak{
+  border-radius:13px; padding:15px 18px; margin:16px 0; font-size:14.6px;
+  border-left:4px solid; color:#334155;
+}
+.kotak p:first-child{margin-top:0}
+.kotak p:last-child{margin-bottom:0}
+.kotak .label{
+  display:block; font-size:10.5px; font-weight:800; letter-spacing:.1em;
+  text-transform:uppercase; margin-bottom:7px; opacity:.85;
+}
+.kotak.say{background:linear-gradient(90deg,#eef2ff,#fff); border-color:var(--ungu); color:#312e81}
+.kotak.say .label{color:var(--ungu-tua)}
+.kotak.say em{font-style:normal}
+.kotak.tech{background:#f8fafc; border-color:#94a3b8; color:#334155}
+.kotak.tech .label{color:#475569}
+.kotak.info{background:#f0f9ff; border-color:#0ea5e9; color:#0c4a6e}
+.kotak.info .label{color:#0369a1}
+.kotak.warn{background:#fffbeb; border-color:#f59e0b; color:#78350f}
+.kotak.warn .label{color:#b45309}
+.kotak.tip{background:#ecfdf5; border-color:#10b981; color:#064e3b}
+.kotak.tip .label{color:#047857}
+
+.tabel-wrap{overflow-x:auto; margin:16px 0}
+table{width:100%; border-collapse:collapse; font-size:13.8px; min-width:480px}
+th,td{text-align:left; padding:10px 12px; border-bottom:1px solid #eef2f8; vertical-align:top}
+thead th{
+  background:#f8fafc; color:#334155; font-weight:750; font-size:12.5px;
+  text-transform:uppercase; letter-spacing:.04em; border-bottom:1px solid var(--garis);
+  position:sticky; top:0;
+}
+tbody tr:nth-child(even){background:#fcfdff}
+tbody tr:hover{background:#f8faff}
+
+.qa{margin:16px 0; display:grid; gap:14px}
+.qa-item{border:1px solid var(--garis); border-radius:12px; padding:14px 16px; background:#fcfdff}
+.qa-item .t{font-weight:750; font-size:14.5px; color:var(--teks); margin-bottom:5px}
+.qa-item .t::before{content:"T ";color:var(--ungu); font-weight:900}
+.qa-item .j{font-size:14.3px; color:#475569}
+
+footer{
+  max-width:1240px; margin:0 auto; padding:0 24px 60px;
+  color:var(--lembut); font-size:12.5px; text-align:center;
+}
+
+@media (max-width:960px){
+  .layout{grid-template-columns:1fr; padding-top:20px; gap:20px}
+  .toc{display:none}
+  section{padding:24px 20px}
+  .hero{padding:26px 22px}
+  .hero h1{font-size:23px}
+}
+@media print{
+  .topbar,.toc,.salin,.progress{display:none!important}
+  body{background:#fff;font-size:11pt}
+  .layout{display:block; padding:0; max-width:none}
+  section{box-shadow:none; border:0; border-radius:0; padding:0; margin:0 0 22px}
+  .hero{background:#fff;box-shadow:none;border:0;padding:0 0 14px;
+    border-bottom:2px solid #e6ebf4; margin-bottom:20px}
+  h2{break-after:avoid; margin-top:24px}
+  h3,h4{break-after:avoid}
+  .kotak,.qa-item,.blok-kode{break-inside:avoid}
+  .tabel-wrap{overflow:visible}
+  table{min-width:0; font-size:10.5pt}
+  thead{display:table-header-group}
+  tr{break-inside:avoid}
+  .blok-kode pre{background:#f5f6fa;color:#111;border:1px solid #dcdcdc}
+  a{color:inherit;text-decoration:none}
+}
+</style>
+</head>
+<body>
+<div class="progress"><span id="progress"></span></div>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="logo">PY</div>
+    <div>
+      <h1>Script Presentasi — Streamlit &amp; Cara Akses di Browser</h1>
+      <p>Bedah kode streamlit_app.py · requirements.txt · virtual environment</p>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn-cetak" type="button" onclick="window.print()">Cetak / Simpan PDF</button>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="toc" aria-label="Daftar bab">
+    <p class="toc-judul">Daftar bab</p>
+    <a href="#bab-1">0. Apa itu Streamlit dan kenapa proyek ini memakainya</a><a href="#bab-2">1. Kenapa bisa diakses lewat browser — alur dari perintah sampai halaman tampil</a><a href="#bab-3">2. Apa itu requirements.txt</a><a href="#bab-4">3. Apa itu virtual environment, dan bagaimana memakainya</a><a href="#bab-5">4. Gimana cara pakai Python untuk bikin project web (langkah lengkap dari nol)</a><a href="#bab-6">5. Bedah kode streamlit_app.py dari awal sampai akhir</a><a href="#bab-7">6. Cara kerja file-file pendukung (app.py, config.toml, banner, video)</a><a href="#bab-8">7. Perbedaan versi Streamlit vs versi statis index.html</a><a href="#bab-9">8. Alur demo 2 menit + kapan data hilang</a><a href="#bab-10">9. Tanya jawab yang paling mungkin muncul</a><a href="#bab-11">10. Penutup</a><a href="#bab-12">Lampiran A. Cheat sheet perintah dan lokasi ubahan</a><a href="#bab-13">Lampiran B. Peta fungsi di streamlit_app.py (baris 1–647)</a><a href="#bab-14">Lampiran C. Rencana waktu presentasi 15 menit</a><a href="#bab-15">Lampiran D. Checklist 5 menit sebelum presentasi</a>
+  </nav>
+
+  <main>
+    <div class="hero">
+      <span class="eyebrow">Panduan presentasi</span>
+      <h1>Dari Python ke Browser: Memahami Aplikasi Streamlit Kalkulator IPK</h1>
+      <p class="lead">Penjelasan lengkap untuk presentasi: konsep Streamlit, alur server–browser, requirements.txt, virtual environment, cara membuat proyek web dengan Python, dan bedah kode <strong>streamlit_app.py</strong> baris demi baris — lengkap dengan narasi yang bisa langsung dibaca.</p>
+      <div class="meta">
+        <div>Berkas sumber<strong>streamlit_app.py, app.py, requirements.txt, .streamlit/config.toml, newbanner.jpeg, IMG_1111.MP4</strong></div>
+        <div>Durasi<strong>15 menit (lengkap) atau 7 menit (pilih bab inti)</strong></div>
+        <div>Audiens<strong>Teman sekelas / dosen penguji mata kuliah pemrograman</strong></div>
+      </div>
+    </div>
+    <section id="bab-1"><h2>0. Apa itu Streamlit dan kenapa proyek ini memakainya<span class="chip">3 menit</span></h2><p>Sebelum masuk ke kode, kita perlu gambar besar dulu: <strong>Streamlit</strong> adalah pustaka Python untuk membuat aplikasi web tanpa menulis HTML, CSS, atau JavaScript. Cukup tulis kode Python biasa — tombol, tabel, grafik, input — lalu jalankan satu perintah terminal, dan aplikasi langsung muncul di browser.</p><div class="tabel-wrap"><table><thead><tr><th>Pertanyaan</th><th>Jawaban singkat</th></tr></thead><tbody><tr><td>Streamlit itu apa?</td><td>Pustaka (library) Python untuk membuat aplikasi web interaktif khusus data dan AI. Konsepnya: satu file Python = satu halaman web.</td></tr><tr><td>Kenapa tidak pakai HTML+CSS+JS langsung?</td><td>Streamlit menyediakan komponen siap pakai (tabel interaktif, grafik, tombol unduh, form). Fokus kode jadi ke logika, bukan markup.</td></tr><tr><td>Apa bedanya dengan Flask/Django?</td><td>Flask/Django adalah web framework umum; kamu tetap harus menulis template HTML dan mengatur routing. Streamlit: tulis fungsi, otomatis jadi UI.</td></tr><tr><td>Apa bedanya dengan versi statis index.html?</td><td>Versi statis murni HTML+CSS+JS di browser, tidak butuh Python. Versi Streamlit butuh server Python yang sedang berjalan.</td></tr></tbody></table></div><div class="kotak say"><span class="label">Narasi — diucapkan</span><p><em>“Streamlit itu pustaka Python untuk bikin aplikasi web. Jadi saya tidak menulis HTML atau tombol-tombol secara manual. Saya cukup memanggil fungsi Python seperti <strong>st.button</strong> atau <strong>st.data_editor</strong>, lalu Streamlit yang mengurus tampilan, interaksi, dan servernya.”</em></p></div><div class="kotak tip"><span class="label">Tips</span><p>Kalau ditanya “kenapa Streamlit dan bukan Flask?”, jawab: karena proyek ini isinya input data, perhitungan, tabel, grafik, dan unduh file — semuanya komponen siap pakai di Streamlit. Dengan Flask, saya harus menulis HTML, CSS, JS, dan routing sendiri, padahal logikanya hanya satu file.</p></div><p>Konsep kunci Streamlit yang wajib dipahami sebelum membaca kode:</p><div class="tabel-wrap"><table><thead><tr><th>Konsep</th><th>Penjelasan</th><th>Analogi</th></tr></thead><tbody><tr><td>Script rerun</td><td>Setiap kali pengguna klik tombol/kirim form, <strong>seluruh file Python dijalankan ulang dari baris pertama ke terakhir</strong>.</td><td>Seperti menekan Ctrl+F5 setiap kali ada aksi.</td></tr><tr><td>Session state</td><td>Karena rerun, variabel biasa hilang. Streamlit menyediakan memori per sesi browser bernama st.session_state.</td><td>Seperti papan tulis yang tidak dihapus selama tab masih terbuka.</td></tr><tr><td>Layout</td><td>st.columns, st.container, st.form mengatur posisi komponen.</td><td>Seperti grid di halaman web.</td></tr><tr><td>Widget</td><td>Elemen interaktif: st.button, st.text_input, st.data_editor, st.selectbox.</td><td>Seperti tombol dan kotak isian di formulir.</td></tr></tbody></table></div></section><section id="bab-2"><h2>1. Kenapa bisa diakses lewat browser — alur dari perintah sampai halaman tampil<span class="chip">2 menit</span></h2><p>Ini pertanyaan inti dari tugas ini: <strong>kok kode Python bisa muncul jadi website di browser?</strong> Jawabannya ada di arsitektur client–server yang diotomatiskan Streamlit. Berikut urutannya.</p><ol><li><strong>Terminal menjalankan perintah</strong> <code>streamlit run app.py</code>. Program CLI Streamlit mencari file Python yang disebut, lalu menjalankannya.</li><li><strong>Streamlit menyalakan server HTTP lokal</strong> — secara default di <code>localhost:8501</code>. <em>localhost</em> artinya “komputer ini sendiri”; port 8501 adalah pintu masuk aplikasi.</li><li><strong>Server mulai berjalan dan menunggu pengunjung.</strong> Terminal menampilkan alamat <code>http://localhost:8501</code>.</li><li><strong>Browser membuka alamat itu.</strong> Browser mengirim permintaan HTTP ke server Streamlit.</li><li><strong>Server menjalankan proses Python</strong> — file aplikasi dieksekusi. Setiap panggilan <code>st.tombol</code>, <code>st.data_editor</code>, <code>st.metric</code> tidak menggambar HTML langsung, tetapi mengirim pesan berisi perintah tampilan ke browser.</li><li><strong>Streamlit mengirim pesan lewat WebSocket</strong> (koneksi dua arah yang tetap terbuka) ke frontend JavaScript milik Streamlit yang sudah berjalan di browser. Frontend itulah yang mengubah pesan menjadi elemen HTML: tombol, tabel, grafik.</li><li><strong>Pengguna berinteraksi</strong> (klik tombol, isi form, tambah baris tabel). Frontend mengirim pesan balik ke server → server <strong>menjalankan ulang script Python dari atas</strong> → mengirim hasilnya lagi ke browser → browser menggambar ulang bagian yang berubah.</li></ol><div class="kotak say"><span class="label">Narasi — diucapkan</span><p><em>“Jadi browser di sini hanya bertugas menggambar. Semua perhitungan, penyimpanan data sesi, dan pembuatan file Excel terjadi di server Python di komputer saya — atau di Streamlit Cloud saat sudah di-deploy. Komunikasi halaman dengan server memakai WebSocket, bukan submit biasa, jadi pengalamannya terasa mulus seperti aplikasi biasa.”</em></p></div><div class="blok-kode"><pre><code># Analogi sederhananya:
+#   streamlit run app.py   --&gt;  menyalakan server lokal di localhost:8501
+#   browser buka localhost:8501  --&gt;  minta halaman
+#   server: jalankan streamlit_app.py / app.py
+#   server kirim "perintah tampilan" lewat WebSocket --&gt; frontend Streamlit di browser menggambar HTML
+#   klik tombol --&gt; frontend kirim event ke server --&gt; script dijalankan ulang --&gt; tampilan diperbarui</code></pre><button class="salin" type="button">Salin</button></div><div class="kotak tech"><span class="label">Teknis — kalau ditanya</span><p>Tanpa internet pun bisa: <code>localhost</code> adalah alamat jaringan internal, tidak keluar ke internet. Saat di-deploy ke Streamlit Community Cloud, server Streamlit-lah yang menjadi host publik dengan alamat <code>https://...streamlit.app</code>, sehingga orang lain bisa membukanya dari komputer mana pun.</p></div><div class="tabel-wrap"><table><thead><tr><th>Komponen</th><th>Peran</th><th>Ada di mana</th></tr></thead><tbody><tr><td>Server Python</td><td>Menjalankan file aplikasi, menghitung, menyimpan session_state</td><td>Komputer kamu (lokal) / server cloud</td></tr><tr><td>Frontend Streamlit (JS)</td><td>Menerjemahkan pesan dari server menjadi HTML, menangani klik</td><td>Di browser pengguna, dimuat dari server Streamlit</td></tr><tr><td>WebSocket</td><td>Jalur dua arah server ↔ browser</td><td>Dibuat otomatis oleh Streamlit</td></tr><tr><td>Port 8501</td><td>Nomor pintu server</td><td>Lokal (default)</td></tr></tbody></table></div><div class="kotak tip"><span class="label">Tips</span><p>Coba tunjukkan saat presentasi: buka terminal, jalankan perintahnya, tunjukkan pesan <code>You can now view your Streamlit app in your browser. Local URL: http://localhost:8501</code>, lalu buka browser. Ini bukti nyata alur client–server.</p></div></section><section id="bab-3"><h2>2. Apa itu requirements.txt<span class="chip">1 menit</span></h2><p><code>requirements.txt</code> adalah <strong>daftar resep pustaka Python</strong> yang dibutuhkan proyek, satu paket per baris, biasanya dengan aturan versi minimal. Tanpa file ini, orang lain yang mengunduh proyekmu harus menebak pustaka apa yang perlu diinstal. Dengan file ini, cukup satu perintah.</p><p>Isi file proyek ini:</p><div class="blok-kode"><pre><code>streamlit&gt;=1.50
+pandas&gt;=2.0
+openpyxl&gt;=3.1</code></pre><button class="salin" type="button">Salin</button></div><div class="tabel-wrap"><table><thead><tr><th>Baris</th><th>Artinya</th></tr></thead><tbody><tr><td>streamlit>=1.50</td><td>Pustaka utama web. Versi minimal 1.50. Tanda <code>&gt;=</code> = “versi ini atau lebih baru”.</td></tr><tr><td>pandas>=2.0</td><td>Pustaka tabel/dataframe. Dipakai untuk membuat tabel input (st.data_editor), menyusun tabel hasil, dan grafik.</td></tr><tr><td>openpyxl>=3.1</td><td>Pustaka untuk membuat dan memformat file Excel (.xlsx). Dipakai di fungsi buat_excel().</td></tr></tbody></table></div><p>Cara memakainya:</p><div class="blok-kode"><pre><code>pip install -r requirements.txt</code></pre><button class="salin" type="button">Salin</button></div><p>Perintah <code>pip</code> membaca file itu, lalu mengunduh dan memasang semua pustaka beserta dependensinya ke environment Python yang sedang aktif.</p><div class="kotak say"><span class="label">Narasi — diucapkan</span><p><em>“requirements.txt itu daftar pustaka yang dipakai aplikasi. Kalau saya pindah komputer atau deploy ke Streamlit Cloud, saya tidak perlu ingat satu-satu — cukup pip install -r requirements.txt, maka Streamlit, pandas, dan openpyxl otomatis terpasang dengan versi yang benar.”</em></p></div><div class="kotak tech"><span class="label">Teknis — kalau ditanya</span><p>Kalau ditanya “kenapa ada tanda versi?”: supaya proyek tidak tiba-tiba rusak ketika pustaka diperbarui dan mengubah API. Tanda <code>&gt;=</code> berarti boleh lebih baru, tetapi tidak pernah lebih lama dari versi minimum yang sudah diuji. Di Streamlit Cloud, file ini dibaca otomatis saat deploy.</p></div></section><section id="bab-4"><h2>3. Apa itu virtual environment, dan bagaimana memakainya<span class="chip">1,5 menit</span></h2><p><strong>Virtual environment</strong> (venv) adalah <strong>folder terpisah berisi salinan Python dan pustaka khusus untuk satu proyek</strong>. Tujuannya mengisolasi dependensi: proyek A boleh memakai pandas 2.0, proyek B pandas 2.2, tanpa saling menimpa di Python global komputer.</p><div class="tabel-wrap"><table><thead><tr><th>Istilah</th><th>Penjelasan</th></tr></thead><tbody><tr><td>Python global / sistem</td><td>Python yang terpasang di komputer. Pustakanya dipakai bersama semua proyek — rawan bentrok versi.</td></tr><tr><td>Virtual environment (.venv)</td><td>Folder proyek yang punya Python + pip + pustaka sendiri. Diaktifkan sebelum menjalankan perintah.</td></tr><tr><td>pip</td><td>Pengelola paket Python (install ke environment yang aktif).</td></tr><tr><td>Activate</td><td>Perintah untuk “masuk” ke environment, menandai terminal bahwa perintah python/pip harus memakai isi folder .venv.</td></tr><tr><td>Deactivate</td><td>Keluar dari environment, kembali ke Python global.</td></tr></tbody></table></div><p>Alur membuat dan memakai venv di Windows (sama seperti di README proyek ini):</p><div class="blok-kode"><pre><code>python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+streamlit run app.py</code></pre><button class="salin" type="button">Salin</button></div><p>Versi Linux/macOS:</p><div class="blok-kode"><pre><code>python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+streamlit run app.py</code></pre><button class="salin" type="button">Salin</button></div><ol><li><strong><code>python -m venv .venv</code></strong> — membuat folder <code>.venv</code> di dalam folder proyek.</li><li><strong><code>.venv\Scripts\activate</code></strong> — mengaktifkan environment. Prompt terminal biasanya berubah menjadi diawali <code>(.venv)</code>.</li><li><strong><code>pip install -r requirements.txt</code></strong> — memasang pustaka ke dalam <code>.venv</code>, bukan ke Python global.</li><li><strong><code>streamlit run app.py</code></strong> — menjalankan aplikasi memakai Python dari environment tadi.</li></ol><div class="kotak say"><span class="label">Narasi — diucapkan</span><p><em>“Virtual environment itu seperti kotak perlengkapan khusus untuk satu proyek. Jadi kalau proyek lain butuh versi pandas yang berbeda, keduanya tidak bertabrakan. Saya aktifkan dulu di terminal, baru install pustaka dan menjalankan Streamlit.”</em></p></div><div class="kotak warn"><span class="label">Penting</span><p>Folder <code>.venv</code> tidak di-commit ke Git — sudah masuk <code>.gitignore</code>. Yang dibagikan lewat Git hanya <code>requirements.txt</code>; setiap orang membuat venv-nya sendiri di komputernya.</p></div></section><section id="bab-5"><h2>4. Gimana cara pakai Python untuk bikin project web (langkah lengkap dari nol)<span class="chip">1 menit</span></h2><p>Ini resep umum yang bisa kamu terapkan ke proyek Python web apa pun dengan Streamlit:</p><ol><li><strong>Siapkan Python</strong> — cek dengan <code>python --version</code>. Pastikan Python 3.9+ terpasang.</li><li><strong>Buat folder proyek</strong> dan buka di terminal/editor (VS Code, dll).</li><li><strong>Buat virtual environment</strong>: <code>python -m venv .venv</code>, lalu aktifkan.</li><li><strong>Install Streamlit</strong>: <code>pip install streamlit</code> — atau langsung <code>pip install -r requirements.txt</code> jika file sudah ada.</li><li><strong>Buat file utama</strong>, misalnya <code>app.py</code>. Import <code>import streamlit as st</code>, lalu tulis logikanya.</li><li><strong>Jalankan</strong>: <code>streamlit run app.py</code>. Terminal menampilkan alamat <code>http://localhost:8501</code>.</li><li><strong>Buka di browser</strong>. Setiap kali kamu menyimpan perubahan kode, halaman menampilkan tombol <em>Rerun</em> dan bisa langsung me-reload tampilan.</li><li><strong>Freeze dependensi</strong>: <code>pip freeze &gt; requirements.txt</code> agar orang lain bisa menginstal versi yang sama.</li><li><strong>Deploy</strong> — opsional: push ke GitHub, lalu buat app di <code>share.streamlit.io</code> dengan main file <code>app.py</code>.</li></ol><p>Di proyek ini, <code>app.py</code> hanya berisi tiga baris logika — memanggil <code>main()</code> dari <code>streamlit_app.py</code>. Tujuan pemisahan: Streamlit Cloud mencari file bernama <code>app.py</code>, sedangkan seluruh implementasi tetap rapi di satu file besar <code>streamlit_app.py</code>.</p><div class="blok-kode"><pre><code># app.py — pintu masuk
+from streamlit_app import main
+
+if __name__ == "__main__":
+    main()</code></pre><button class="salin" type="button">Salin</button></div><div class="kotak say"><span class="label">Narasi — diucapkan</span><p><em>“Untuk bikin proyek web dengan Python, polanya selalu sama: siapkan environment, install pustaka, tulis kode, jalankan dengan streamlit run, buka di localhost:8501. Kalau mau online, push ke GitHub lalu sambungkan ke Streamlit Community Cloud.”</em></p></div></section><section id="bab-6"><h2>5. Bedah kode streamlit_app.py dari awal sampai akhir<span class="chip">6 menit</span></h2><p>Sekarang kita baca file <code>streamlit_app.py</code> baris demi baris secara berurutan. File ini panjangnya sekitar 647 baris, tapi strukturnya sangat rapi: <strong>import → konstanta → fungsi perhitungan → fungsi CSV/Excel → CSS → fungsi tampilan → main()</strong>. Perhatikan nama fungsi dan barisnya, tidak perlu menghafal sintaks.</p><h3>5.1 Bagian 1 — Import pustaka dan modul (baris 12–24)</h3><div class="blok-kode"><pre><code>from __future__ import annotations
+
+import csv        # menulis file CSV
+import io         # menyimpan file di memori (StringIO / BytesIO)
+import math       # cek angka tak hingga / finite
+import os         # menangani path file (banner)
+import re         # validasi NIM dengan regex
+
+import pandas as pd
+import streamlit as st
+from openpyxl import Workbook
+from openpyxl.styles import Alignment, Font, PatternFill
+from openpyxl.utils import get_column_letter</code></pre><button class="salin" type="button">Salin</button></div><ul><li><strong>csv, io</strong> — membuat file CSV dan menampungnya di memori, bukan di disk.</li><li><strong>math</strong> — memeriksa nilai angka (misalnya <code>nan</code>/<code>inf</code>) agar tidak lolos validasi.</li><li><strong>os</strong> — menyusun path gambar banner supaya aman dijalankan dari folder mana pun.</li><li><strong>re</strong> — regex untuk memvalidasi NIM (hanya huruf dan angka).</li><li><strong>pandas (pd)</strong> — mengelola tabel/DataFrame.</li><li><strong>streamlit (st)</strong> — semua komponen web.</li><li><strong>openpyxl</strong> — membuat dan memperindah file Excel.</li></ul><div class="kotak say"><span class="label">Narasi — diucapkan</span><p><em>“Bagian ini hanya menyiapkan alat. Setiap modul ditulis sekali di atas, lalu dipakai di seluruh file. Tidak ada logika bisnis di sini.”</em></p></div><h3>5.2 Bagian 2 — Konstanta (baris 26–47)</h3><div class="blok-kode"><pre><code>BOBOT = {"A": 4.0, "AB": 3.5, "B": 3.0, "BC": 2.5, "C": 2.0, "D": 1.0, "E": 0.0}
+DAFTAR_NILAI = list(BOBOT)
+MIME_XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+TUTORIAL_URL = ""  # opsional: link YouTube; hanya dipakai jika file video lokal tidak ada
+VIDEO_TUTORIAL = os.path.join(os.path.dirname(__file__), "IMG_1111.MP4")
+
+_DIR_APP = os.path.dirname(__file__)
+BANNER = os.path.join(_DIR_APP, "newbanner.jpeg")
+
+HEADER_FILL = PatternFill("solid", fgColor="4F46E5")
+HEADER_FONT = Font(bold=True, color="FFFFFF")
+BOLD_FONT = Font(bold=True, color="1E293B")</code></pre><button class="salin" type="button">Salin</button></div><ul><li><strong>BOBOT</strong> — peta nilai huruf ke angka. Sumber kebenaran untuk semua perhitungan. Kalau aturan kampus berubah, cukup ubah satu baris ini.</li><li><strong>DAFTAR_NILAI</strong> — daftar pilihan dropdown nilai, diambil dari key BOBOT agar selalu konsisten.</li><li><strong>MIME_XLSX</strong> — identitas tipe file Excel untuk header HTTP saat diunduh.</li><li><strong>TUTORIAL_URL</strong> — cadangan link YouTube. Dipakai hanya jika file video lokal tidak ditemukan.</li><li><strong>VIDEO_TUTORIAL</strong> — path lengkap ke file video <code>IMG_1111.MP4</code> di folder proyek; dibentuk dengan <code>os.path.dirname(__file__)</code> supaya aman dijalankan dari folder mana pun.</li><li><strong>_DIR_APP & BANNER</strong> — mengambil folder tempat file berada lalu menggabungkan dengan nama gambar <code>newbanner.jpeg</code>, sehingga gambar tetap ditemukan walau aplikasi dijalankan dari folder lain.</li><li><strong>HEADER_FILL/HEADER_FONT/BOLD_FONT</strong> — style openpyxl: header ungu dengan teks putih, teks tebal untuk label.</li></ul><div class="kotak say"><span class="label">Narasi — diucapkan</span><p><em>“Di sini saya taruh semua nilai tetap di satu tempat: bobot nilai, pilihan nilai, lokasi banner, dan gaya Excel. Prinsipnya satu sumber kebenaran — kalau berubah, ubah di sini saja.”</em></p></div><h3>5.3 Bagian 3 — predikat() (baris 54–65)</h3><div class="blok-kode"><pre><code>def predikat(ipk: float) -&gt; str:
+    if ipk &gt;= 3.51:
+        return "Cumlaude"
+    if ipk &gt;= 3.00:
+        return "Sangat Memuaskan"
+    if ipk &gt;= 2.75:
+        return "Memuaskan"
+    if ipk &gt;= 2.00:
+        return "Cukup"
+    return "Kurang"</code></pre><button class="salin" type="button">Salin</button></div><p>Fungsi paling sederhana di file ini. Urutan pengecekan harus dari ambang tertinggi ke terendah: karena Python berhenti pada <code>return</code> pertama yang cocok, kalau urutannya dibalik, semua IPK tinggi akan jatuh ke predikat rendah.</p><div class="kotak say"><span class="label">Narasi — diucapkan</span><p><em>“Predikat ditentukan dengan lima if berurutan. Saya cek dari 3.51 dulu, jadi IPK 3.6 langsung dapat Cumlaude tanpa harus mengecek ke bawah.”</em></p></div><div class="kotak tech"><span class="label">Teknis — kalau ditanya</span><p>Kalau ditanya “kenapa 3.51 bukan 3.5?” — itu aturan ambang yang lazim dipakai; karena tersembunyi di satu fungsi, mengubahnya cukup satu baris.</p></div><h3>5.4 Bagian 4 — hitung_ipk() (baris 66–113)</h3><p>Ini jantung aplikasi. Fungsi menerima daftar baris nilai (list of dict) dan mengembalikan satu dict berisi IPK, jumlah mata kuliah, predikat, IPS per semester, dan rincian bobot.</p><div class="blok-kode"><pre><code>def hitung_ipk(daftar: list[dict]) -&gt; dict:
+    per_semester: dict[int, dict] = {}
+    total_bobot = 0.0
+    detail: list[dict] = []
+
+    for n in daftar:
+        bobot = BOBOT.get(str(n.get("Nilai", "")))
+        semester = int(n.get("Semester", 0))
+        if bobot is None or semester &lt;= 0:
+            continue
+        total_bobot += bobot
+        detail.append({"Semester": semester, "Nilai": str(n.get("Nilai", "")), "Bobot": bobot})
+        if semester not in per_semester:
+            per_semester[semester] = {"Semester": semester, "total_bobot": 0.0, "jumlah_mk": 0}
+        item = per_semester[semester]
+        item["total_bobot"] += bobot
+        item["jumlah_mk"] += 1
+
+    ips = []
+    for semester in sorted(per_semester):
+        item = per_semester[semester]
+        ips.append({
+            "Semester": semester,
+            "IPS": item["total_bobot"] / item["jumlah_mk"] if item["jumlah_mk"] else 0.0,
+        })
+
+    jumlah_mk = len(detail)
+    ipk = total_bobot / jumlah_mk if jumlah_mk else 0.0
+    detail.sort(key=lambda x: x["Semester"])
+    return {"ipk": ipk, "jumlah_mk": jumlah_mk, "predikat": predikat(ipk) if jumlah_mk else "—",
+            "per_semester": ips, "detail": detail}</code></pre><button class="salin" type="button">Salin</button></div><p>Alurnya:</p><ol><li>Siapkan tiga penampung: <strong>per_semester</strong> (dictionary per semester), <strong>total_bobot</strong>, dan <strong>detail</strong>.</li><li>Loop setiap baris: ambil bobot dari BOBOT berdasarkan nilainya. Jika nilainya tidak dikenal atau semester ≤ 0, <strong>lewati baris itu</strong> (<code>continue</code>) — aplikasi tidak crash.</li><li>Tambahkan bobot ke total, simpan detail, lalu kelompokkan per semester.</li><li>Setelah loop: hitung IPS tiap semester (total bobot ÷ jumlah MK semester itu) dan IPK keseluruhan (total bobot ÷ jumlah MK).</li><li>Jaga pembagian nol: kalau belum ada MK, IPK = 0.0 dan predikat = “—”. Kembalikan semuanya dalam dict.</li></ol><div class="kotak info"><span class="label">Info</span><p>Di aplikasi ini <strong>tidak ada input SKS</strong> — setiap baris dianggap satu mata kuliah berbobot sama (1 SKS). Karena itu rumusnya menjadi <strong>IPK = rata-rata bobot nilai</strong>, dan IPS semester = rata-rata bobot nilai semester itu. Ini keputusan desain yang sudah diambil sejak awal; penjelasan rumus SKS penuh ada di bagian Q&A.</p></div><div class="kotak say"><span class="label">Narasi — diucapkan</span><p><em>“hitung_ipk tidak peduli tampilan. Ia hanya menerima data dan mengembalikan angka. Karena itu fungsi ini bisa diuji terpisah: kalau data hadir, hasilnya selalu bisa diprediksi. Semua penjumlahan dan pembagian nol dijaga.”</em></p></div><div class="kotak tech"><span class="label">Teknis — kalau ditanya</span><p>Ini disebut pemisahan logika dan tampilan (separation of concerns). Fungsi hitung murni: input sama → output sama, tanpa efek samping. Memudahkan pengujian dan membuat main() tinggal memanggilnya.</p></div><h3>5.5 Bagian 5 — Alat bantu validasi: _kosong(), _int_positif(), validasi_nilai() (baris 114–175)</h3><div class="blok-kode"><pre><code>def _kosong(nilai) -&gt; bool:
+    if nilai is None: return True
+    if isinstance(nilai, str): return nilai.strip() == ""
+    try: return bool(pd.isna(nilai))
+    except (TypeError, ValueError): return False
+
+def _int_positif(nilai):
+    if _kosong(nilai): return None
+    try: angka = float(nilai)
+    except (TypeError, ValueError): return None
+    if not math.isfinite(angka) or angka &lt;= 0 or not angka.is_integer(): return None
+    return int(angka)</code></pre><button class="salin" type="button">Salin</button></div><p><code>_kosong()</code> menangani tiga bentuk data kosong yang berbeda di pandas: <code>None</code>, string berisi spasi, dan <code>NaN</code>. <code>_int_positif()</code> memastikan nilainya angka bulat positif yang valid (bukan 2.5, bukan minus, bukan tak hingga).</p><div class="blok-kode"><pre><code>def validasi_nilai(df):
+    baris_bersih, error = [], []
+    for posisi, (_, row) in enumerate(df.iterrows(), start=1):
+        semester, nilai = row.get("Semester"), row.get("Nilai")
+        if all(_kosong(x) for x in (semester, nilai)):
+            continue                                  # baris kosong diabaikan
+        sem = _int_positif(semester)
+        nilai_teks = str(nilai).strip() if not _kosong(nilai) else ""
+        pesan = ""
+        if sem is None:
+            pesan = "Semester harus bilangan bulat positif."
+        elif nilai_teks not in BOBOT:
+            pesan = "Nilai wajib dipilih."
+        if pesan:
+            error.append(f"Baris {posisi}: {pesan}")
+        else:
+            baris_bersih.append({"Semester": sem, "Nilai": nilai_teks})
+    if not baris_bersih and not error:
+        error.append("Tambahkan minimal satu mata kuliah terlebih dahulu.")
+    return baris_bersih, error</code></pre><button class="salin" type="button">Salin</button></div><div class="kotak say"><span class="label">Narasi — diucapkan</span><p><em>“Fungsi validasi mengembalikan dua daftar: baris yang bersih dan daftar kesalahan. Pesan kesalahan menyebut nomor baris dan jenis salahnya, jadi pengguna bisa langsung memperbaiki. Kalau tabel kosong sama sekali, saya juga memberi tahu supaya mengisi dulu.”</em></p></div><div class="kotak tech"><span class="label">Teknis — kalau ditanya</span><p>Ini validasi lapis kedua. Lapis pertama ada di <code>st.data_editor</code> lewat <code>column_config</code> (min_value, options, required) yang membatasi di level antarmuka — tetapi sel kosong tetap mungkin lolos, sehingga validasi Python tetap perlu.</p></div><h3>5.6 Bagian 6 — CSV: _sel_csv() dan buat_csv() (baris 176–198)</h3><div class="blok-kode"><pre><code>def _sel_csv(nilai) -&gt; str:
+    if isinstance(nilai, float) and nilai.is_integer():
+        teks = str(int(nilai))
+    else:
+        teks = str("" if nilai is None else nilai)
+    if teks.startswith(("=", "+", "-", "@", "\t", "\r")):
+        teks = "'" + teks
+    return teks
+
+def buat_csv(hasil: dict) -&gt; bytes:
+    keluaran = io.StringIO()
+    penulis = csv.writer(keluaran, lineterminator="\r\n")
+    penulis.writerow(["Semester", "Nilai", "Bobot"])
+    for n in hasil["detail"]:
+        penulis.writerow([_sel_csv(n["Semester"]), _sel_csv(n["Nilai"]), _sel_csv(n["Bobot"])])
+    return keluaran.getvalue().encode("utf-8-sig")</code></pre><button class="salin" type="button">Salin</button></div><ul><li><strong>_sel_csv()</strong> — memaksa angka bulat tampil tanpa .0, lalu <strong>menambahkan apostrof</strong> jika teks diawali karakter berbahaya (<code>= + - @ tab CR</code>). Inilah pencegahan <em>CSV/formula injection</em>: kalau pengguna menulis <code>=1+1</code>, Excel tidak akan mengeksekusinya sebagai rumus.</li><li><strong>buat_csv()</strong> — menulis header dan semua rincian ke <code>io.StringIO()</code> (buffer di memori), lalu mengembalikan bytes dengan encoding <code>utf-8-sig</code>. Prefix BOM (utf-8-sig) membuat Excel membaca huruf beraksen dengan benar.</li></ul><div class="kotak say"><span class="label">Narasi — diucapkan</span><p><em>“CSV-nya dibuat di memori, tidak menulis file sementara di server. Setiap sel dibersihkan: angka bulat dirapikan dan teks yang diawali tanda sama dengan diberi apostrof supaya tidak dieksekusi Excel.”</em></p></div><h3>5.7 Bagian 7 — Excel: helper dan buat_excel() (baris 199–276)</h3><div class="blok-kode"><pre><code>def _isi_sel(ws, baris, kolom, nilai, angka_format=None):
+    sel = ws.cell(row=baris, column=kolom, value=nilai)
+    if isinstance(nilai, str):
+        sel.data_type = "s"                 # paksa teks, cegah formula injection
+    if angka_format:
+        sel.number_format = angka_format
+    return sel
+
+def _header(ws, baris, daftar):
+    for kolom, teks in enumerate(daftar, start=1):
+        sel = ws.cell(row=baris, column=kolom, value=teks)
+        sel.fill = HEADER_FILL             # ungu
+        sel.font = HEADER_FONT             # putih tebal
+        sel.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
+
+def _lebar_kolom(ws, lebar):
+    for kolom, ukuran in enumerate(lebar, start=1):
+        ws.column_dimensions[get_column_letter(kolom)].width = ukuran</code></pre><button class="salin" type="button">Salin</button></div><p>Tiga helper kecil: <code>_isi_sel</code> mengisi satu sel (dan memaksa teks bila string), <code>_header</code> membuat baris judul berwarna ungu dengan teks putih, dan <code>_lebar_kolom</code> mengatur lebar kolom.</p><div class="blok-kode"><pre><code>def buat_excel(profil: dict, hasil: dict) -&gt; bytes:
+    wb = Workbook()
+
+    # Sheet 1: Profil &amp; Ringkasan
+    ws = wb.active
+    ws.title = "Profil &amp; Ringkasan"
+    _header(ws, 1, ["Profil Mahasiswa", "Keterangan"])
+    label_nilai = [("Nama Mahasiswa", profil.get("nama") or "-"),
+                   ("NIM", profil.get("nim") or "-"),
+                   ("Program Studi", profil.get("prodi") or "-")]
+    for idx, (label, nilai) in enumerate(label_nilai, start=2):
+        _isi_sel(ws, idx, 1, label).font = BOLD_FONT
+        _isi_sel(ws, idx, 2, nilai)
+    baris = 6
+    _isi_sel(ws, baris, 1, "Ringkasan Akademik").font = BOLD_FONT
+    _isi_sel(ws, baris, 2, "")
+    ringkasan = [("IPK", hasil["ipk"], "0.00"), ("Predikat", hasil["predikat"], None)]
+    for idx, (label, nilai, fmt) in enumerate(ringkasan, start=baris + 1):
+        _isi_sel(ws, idx, 1, label).font = BOLD_FONT
+        sel = _isi_sel(ws, idx, 2, nilai, fmt)
+    ws.freeze_panes = "A2"
+    _lebar_kolom(ws, [26, 48])
+
+    # Sheet 2: IPS per Semester
+    ws2 = wb.create_sheet("IPS per Semester")
+    _header(ws2, 1, ["Semester", "IPS"])
+    for idx, s in enumerate(hasil["per_semester"], start=2):
+        _isi_sel(ws2, idx, 1, s["Semester"])
+        _isi_sel(ws2, idx, 2, round(s["IPS"], 2), "0.00")
+    ws2.freeze_panes = "A2"
+    _lebar_kolom(ws2, [12, 10])
+
+    # Sheet 3: Rincian Nilai
+    ws3 = wb.create_sheet("Rincian Nilai")
+    _header(ws3, 1, ["Semester", "Nilai", "Bobot"])
+    for idx, n in enumerate(hasil["detail"], start=2):
+        _isi_sel(ws3, idx, 1, n["Semester"])
+        _isi_sel(ws3, idx, 2, n["Nilai"])
+        _isi_sel(ws3, idx, 3, n["Bobot"])
+    ws3.freeze_panes = "A2"
+    _lebar_kolom(ws3, [12, 8, 10])
+
+    keluaran = io.BytesIO()
+    wb.save(keluaran)
+    return keluaran.getvalue()</code></pre><button class="salin" type="button">Salin</button></div><p>Fungsi ini membuat workbook tiga sheet sekaligus:</p><div class="tabel-wrap"><table><thead><tr><th>Sheet</th><th>Isi</th></tr></thead><tbody><tr><td>Profil & Ringkasan</td><td>Nama, NIM, prodi, lalu judul “Ringkasan Akademik” dengan IPK dan Predikat.</td></tr><tr><td>IPS per Semester</td><td>Satu baris per semester: nomor semester dan nilai IPS (format 0.00).</td></tr><tr><td>Rincian Nilai</td><td>Semua baris: Semester, Nilai, Bobot — data mentah yang dipakai untuk menghitung.</td></tr></tbody></table></div><ul><li>File disimpan ke <code>io.BytesIO()</code> — <strong>di memori</strong>, tidak ada file sementara di disk server. Hasilnya dikembalikan sebagai bytes.</li><li><code>ws.freeze_panes = "A2"</code> membekukan baris judul agar tetap terlihat saat di-scroll.</li><li>Format angka <code>"0.00"</code> membuat IPK 3.6 tampil 3.60.</li></ul><div class="kotak say"><span class="label">Narasi — diucapkan</span><p><em>“Excel dibuat sepenuhnya di memori dengan openpyxl, lalu bytes-nya dikirim ke browser sebagai tombol unduh. Ada tiga sheet: profil dan ringkasan, IPS per semester, dan rincian nilai. Saya juga membekukan baris judul dan mengatur lebar kolom supaya enak dibaca.”</em></p></div><div class="kotak tech"><span class="label">Teknis — kalau ditanya</span><p>Keamanan: <code>sel.data_type = "s"</code> memaksa sel bertipe teks. Tanpa itu, NIM atau teks yang diawali <code>=</code> bisa dibaca Excel sebagai formula. Ini praktik pencegahan formula injection.</p></div><h3>5.8 Bagian 8 — CSS halaman: _CSS_HALAMAN dan _style_halaman() (baris 277–421)</h3><p><code>_CSS_HALAMAN</code> adalah string CSS besar yang mengatur tampilan di luar jangkauan tema bawaan: lebar kontainer, kartu metrik, banner, dan tampilan HP (media query). Contoh potongan yang penting:</p><div class="blok-kode"><pre><code>/* Kartu metrik IPK &amp; Predikat: latar putih, sudut membulat, bayangan halus */
+[data-testid="stMetric"] {
+  background: #ffffff; border: 1px solid #e8ecf4; border-radius: 16px;
+  padding: 16px 18px; box-shadow: 0 4px 16px rgba(30,41,59,.04);
+}
+/* Sembunyikan wadah &lt;style&gt; agar tidak menyisakan jarak kosong di atas banner */
+.app-style, [data-testid="stElementContainer"]:has(.app-style) {
+  display: none !important;
+}
+/* Banner: lebar penuh, tinggi ikut rasio asli, gambar utuh tanpa crop */
+[data-testid="stImage"] img {
+  width: 100% !important; height: auto !important;
+  max-height: none !important; object-fit: contain !important;
+  border-radius: 0 !important;
+}</code></pre><button class="salin" type="button">Salin</button></div><div class="blok-kode"><pre><code>def _style_halaman() -&gt; None:
+    css = " ".join(_CSS_HALAMAN.split())
+    st.markdown(
+        f'&lt;div class="app-style" style="display:none"&gt;&lt;style&gt;{css}&lt;/style&gt;&lt;/div&gt;',
+        unsafe_allow_html=True,
+    )</code></pre><button class="salin" type="button">Salin</button></div><p>Penjelasan penting:</p><ul><li>CSS disuntikkan lewat <code>st.markdown(..., unsafe_allow_html=True)</code> karena Streamlit tidak menyediakan API resmi untuk mengatur semua jarak/radius.</li><li>CSS dikirim sebagai <strong>satu baris</strong> (<code>" ".join(_CSS_HALAMAN.split())</code>): kalau multi-baris, parser markdown memotong blok HTML dan CSS-nya malah tampil sebagai teks di halaman.</li><li><code>st.html()</code> tidak dipakai karena membuang tag <code>&lt;style&gt;</code>.</li><li>Selector <code>[data-testid="stMetric"]</code> adalah jalan masuk ke elemen internal Streamlit yang tidak punya class resmi.</li><li>Media query <code>@media (max-width: 900px/640px)</code> membuat kartu metrik menumpuk dan banner melebar penuh di HP.</li></ul><div class="kotak say"><span class="label">Narasi — diucapkan</span><p><em>“Streamlit punya tema di config.toml, tapi tidak semua hal bisa diatur dari tema — misalnya sudut membulat kartu atau perilaku banner di HP. Jadi saya menyuntikkan CSS sendiri lewat st.markdown. Tantangannya, CSS harus dikirim sebagai satu baris supaya tidak terpotong parser markdown.”</em></p></div><h3>5.9 Bagian 9 — Banner: _tampilkan_banner() (baris 422–433)</h3><div class="blok-kode"><pre><code>def _tampilkan_banner() -&gt; None:
+    if not os.path.exists(BANNER):
+        return
+    with st.container(key="banner"):
+        st.image(BANNER, width="stretch")</code></pre><button class="salin" type="button">Salin</button></div><p>Tiga hal terjadi: (1) cek dulu file gambarnya ada — kalau tidak, lewati tanpa crash; (2) <code>st.container(key="banner")</code> membuat wadah dengan class <code>.st-key-banner</code> yang bisa disasar CSS; (3) <code>st.image(..., width="stretch")</code> menampilkan gambar selebar kontainer. <code>BANNER</code> sudah berupa path absolut yang dibentuk dari lokasi file, jadi tidak tergantung dari folder tempat perintah dijalankan.</p><div class="kotak say"><span class="label">Narasi — diucapkan</span><p><em>“Banner bukan upload — ini file gambar di folder proyek yang dipanggil lewat st.image. Saya pakai os.path supaya aman dari mana pun aplikasinya dijalankan, dan cek os.path.exists supaya kalau gambar hilang aplikasi tetap jalan.”</em></p></div><h3>5.10 Bagian 10 — Popup tutorial dan flash: _tampilkan_tutorial(), _flash() (baris 434–461)</h3><div class="blok-kode"><pre><code>@st.dialog("Video Tutorial", width="large")
+def _tampilkan_tutorial() -&gt; None:
+    if os.path.exists(VIDEO_TUTORIAL):
+        st.markdown("Tonton video tutorial berikut...")
+        st.video(VIDEO_TUTORIAL, width="stretch")
+    elif TUTORIAL_URL:
+        st.markdown("... Video akan terbuka di YouTube.")
+        st.link_button("Tonton Video di YouTube", TUTORIAL_URL, type="primary", width="stretch")
+    else:
+        st.info("Video tutorial belum tersedia. Silakan hubungi pengelola.")
+
+def _flash() -&gt; None:
+    pesan = st.session_state.pop("flash", None)
+    if not pesan:
+        return
+    tipe, teks = pesan
+    if tipe == "success":
+        st.success(teks)
+    else:
+        st.error(teks)</code></pre><button class="salin" type="button">Salin</button></div><ul><li><code>@st.dialog(...)</code> mengubah fungsi biasa menjadi <strong>popup modal</strong>. Saat fungsi dipanggil, muncul dialog di tengah halaman. Parameter <code>width="large"</code> membuat dialog cukup lebar untuk video.</li><li>Urutan pengecekan: (1) kalau file <code>IMG_1111.MP4</code> ada di folder proyek, video diputar langsung di dalam popup lewat <code>st.video(...)</code>; (2) kalau file tidak ada tetapi <code>TUTORIAL_URL</code> diisi, tampil tombol ke YouTube; (3) kalau keduanya tidak ada, tampil pesan info.</li><li><code>st.video()</code> menerima path file lokal, URL, atau bytes. Streamlit menyediakan pemutar video bawaan dengan kontrol play, volume, dan fullscreen.</li><li><code>_flash()</code> memakai teknik “pesan sekali tampil”: pesan disimpan di session_state dengan kunci <code>flash</code>, lalu di-<code>pop</code> (diambil sekaligus dihapus) saat halaman digambar ulang. Dipakai setelah reset data.</li></ul><div class="kotak say"><span class="label">Narasi — diucapkan</span><p><em>“Popup tutorial memakai fitur dialog bawaan Streamlit. Pesan sukses setelah reset pakai pola flash: disimpan sekali di session_state lalu langsung diambil, jadi hanya muncul satu kali.”</em></p></div><h3>5.11 Bagian 11 — State: _init_state(), _kosongkan_data(), _nama_berkas() (baris 462–492)</h3><div class="blok-kode"><pre><code>def _init_state() -&gt; None:
+    if "profil" not in st.session_state:
+        st.session_state.profil = {"nama": "", "nim": "", "prodi": ""}
+    if "nilai_tersimpan" not in st.session_state:
+        st.session_state.nilai_tersimpan = []
+    if "editor_version" not in st.session_state:
+        st.session_state.editor_version = 0
+    if "in_nama" not in st.session_state:
+        st.session_state.in_nama = st.session_state.profil["nama"]
+    if "in_nim" not in st.session_state:
+        st.session_state.in_nim = st.session_state.profil["nim"]
+    if "in_prodi" not in st.session_state:
+        st.session_state.in_prodi = st.session_state.profil["prodi"]</code></pre><button class="salin" type="button">Salin</button></div><p><code>_init_state()</code> memastikan semua kunci session_state ada sejak halaman pertama dibuka. Kenapa dicek dengan <code>if ... not in</code>? Karena file dijalankan ulang setiap interaksi — tanpa pengecekan, nilai yang sudah diisi pengguna akan tertimpa kosong.</p><div class="blok-kode"><pre><code>def _kosongkan_data() -&gt; None:
+    st.session_state.profil = {"nama": "", "nim": "", "prodi": ""}
+    st.session_state.in_nama = ""
+    st.session_state.in_nim = ""
+    st.session_state.in_prodi = ""
+    st.session_state.nilai_tersimpan = []
+    st.session_state.editor_version += 1
+    st.session_state.flash = ("success", "Data berhasil dikosongkan...")
+    st.rerun()</code></pre><button class="salin" type="button">Salin</button></div><p><code>_kosongkan_data()</code> mengosongkan semuanya. Perhatikan <code>editor_version += 1</code>: komponen <code>st.data_editor</code> menyimpan isi tabelnya sendiri di sisi browser. Dengan menaikkan versi, key komponen berubah (<code>editor_nilai_0</code> → <code>editor_nilai_1</code>) sehingga tabel dibuat ulang dari nol. Terakhir <code>st.rerun()</code> memaksa halaman langsung digambar ulang.</p><div class="blok-kode"><pre><code>def _nama_berkas(profil: dict, ekstensi: str) -&gt; str:
+    nim = re.sub(r"[^A-Za-z0-9_-]", "", str(profil.get("nim", "")))
+    return f"rekap_nilai_{nim or 'mahasiswa'}.{ekstensi}"</code></pre><button class="salin" type="button">Salin</button></div><p><code>_nama_berkas()</code> menyusun nama file unduhan dari NIM, disaring dulu dengan regex agar hanya huruf, angka, garis bawah, dan strip yang lolos — mencegah karakter aneh pada nama file.</p><div class="kotak say"><span class="label">Narasi — diucapkan</span><p><em>“Session state adalah memori satu sesi. Saya inisialisasi di awal supaya tidak hilang saat rerun, dan ada nomor versi editor yang dinaikkan saat reset supaya tabel input benar-benar bersih.”</em></p></div><h3>5.12 Bagian 12 — main(): rangkaian seluruh halaman (baris 493–645)</h3><p>Fungsi <code>main()</code> adalah “sutradara” yang menyusun halaman dari atas ke bawah. Mari ikuti urutannya.</p><h4>a. Konfigurasi halaman dan persiapan</h4><div class="blok-kode"><pre><code>def main() -&gt; None:
+    st.set_page_config(
+        page_title="My GPA",
+        page_icon="🎓",
+        layout="wide",
+        initial_sidebar_state="collapsed",
+    )
+    _style_halaman()      # suntik CSS
+    _tampilkan_banner()   # tampilkan gambar paling atas
+    _init_state()         # siapkan session_state
+    _flash()              # tampilkan pesan flash bila ada</code></pre><button class="salin" type="button">Salin</button></div><p><code>st.set_page_config()</code> wajib dipanggil paling awal (sebelum komponen lain): mengatur judul tab, ikon, layout lebar, dan sidebar tertutup. Setelah itu CSS, banner, state, dan flash dipasang.</p><h4>b. Tombol aksi atas: Video Tutorial, Kosongkan Data, catatan</h4><div class="blok-kode"><pre><code>    kolom_video, kolom_reset, kolom_catatan = st.columns([1, 1, 2.3], vertical_alignment="center")
+    with kolom_video:
+        if st.button("Video Tutorial", width="stretch", key="btn_tutorial"):
+            _tampilkan_tutorial()
+    with kolom_reset:
+        if st.button("Kosongkan Data", width="stretch", key="btn_reset"):
+            _kosongkan_data()
+    with kolom_catatan:
+        st.caption("Data tersimpan selama sesi ini. Unduh Excel untuk menyimpan rekap secara permanen.")
+
+    if "tutorial_pernah_tampil" not in st.session_state:
+        st.session_state.tutorial_pernah_tampil = True
+        _tampilkan_tutorial()</code></pre><button class="salin" type="button">Salin</button></div><p>Tiga kolom dengan proporsi 1 : 1 : 2.3. Tombol memakai <code>if st.button(...)</code> — artinya <code>st.button</code> mengembalikan True hanya pada klik saat itu. Ada juga mekanisme “tutorial tampil sekali”: jika kunci <code>tutorial_pernah_tampil</code> belum ada di session_state, popup tutorial dibuka dan kuncinya ditandai.</p><h4>c. Form Profil Mahasiswa</h4><div class="blok-kode"><pre><code>    with st.container(border=True):
+        st.subheader("Profil Mahasiswa")
+        st.caption("Nama, NIM, dan program studi akan dicantumkan pada rekap Excel.")
+        with st.form("form_profil", border=False):
+            c1, c2, c3 = st.columns([1.2, 0.8, 1.2])
+            c1.text_input("Nama Lengkap", key="in_nama", placeholder="Nama lengkap mahasiswa")
+            c2.text_input("NIM", key="in_nim", placeholder="Contoh: 2024001")
+            c3.text_input("Program Studi", key="in_prodi", placeholder="Contoh: Teknik Informatika")
+            simpan_profil = st.form_submit_button("Simpan Profil", type="primary")</code></pre><button class="salin" type="button">Salin</button></div><div class="blok-kode"><pre><code>        if simpan_profil:
+            nama = st.session_state.in_nama.strip()
+            nim = st.session_state.in_nim.strip()
+            prodi = st.session_state.in_prodi.strip()
+            if nim and not re.fullmatch(r"[A-Za-z0-9]+", nim):
+                st.error("NIM hanya boleh berisi huruf dan angka, tanpa spasi atau simbol.")
+            else:
+                st.session_state.profil = {"nama": nama, "nim": nim, "prodi": prodi}
+                st.success("Profil berhasil disimpan.")</code></pre><button class="salin" type="button">Salin</button></div><ul><li><code>st.container(border=True)</code> membungkus bagian ini dalam kartu bergaris.</li><li><code>st.form(...)</code> menggabungkan tiga input dan satu tombol submit: halaman <strong>tidak</strong> rerun setiap kali satu huruf diketik — baru saat tombol <strong>Simpan Profil</strong> ditekan.</li><li>Nilai mentah input tersimpan di <code>in_nama/in_nim/in_prodi</code>; setelah validasi, baru dipindahkan ke <code>profil</code>. Dua lapis state ini mencegah data setengah jadi ikut tercetak di Excel.</li><li><code>re.fullmatch(r"[A-Za-z0-9]+", nim)</code> memastikan NIM hanya huruf dan angka (boleh kosong).</li></ul><div class="kotak say"><span class="label">Narasi — diucapkan</span><p><em>“Form saya pakai supaya halaman tidak dijalankan ulang tiap huruf diketik. Setelah Simpan ditekan, saya validasi NIM — hanya huruf dan angka — lalu profil yang sudah bersih disimpan ke session_state dan dipakai di rekap Excel.”</em></p></div><h4>d. Input Nilai dengan st.data_editor</h4><div class="blok-kode"><pre><code>    with st.container(border=True):
+        st.subheader("Input Nilai")
+        st.caption("Tambahkan baris dengan tombol + di tabel, isi Semester dan Nilai...")
+
+        kolom_tabel = ["Semester", "Nilai"]
+        df_awal = pd.DataFrame(st.session_state.nilai_tersimpan, columns=kolom_tabel)
+        edited = st.data_editor(
+            df_awal,
+            num_rows="dynamic",
+            hide_index=True,
+            width="stretch",
+            key=f"editor_nilai_{st.session_state.editor_version}",
+            column_config={
+                "Semester": st.column_config.NumberColumn("Semester", min_value=1, step=1, format="%d"),
+                "Nilai": st.column_config.SelectboxColumn("Nilai", options=DAFTAR_NILAI, required=True),
+            },
+        )
+
+        if st.button("Simpan &amp; Hitung IPK", type="primary", key="btn_simpan_nilai"):
+            baris_baru, error = validasi_nilai(edited)
+            if error:
+                st.error("  \n".join(error))
+            else:
+                st.session_state.nilai_tersimpan = baris_baru
+                st.success("Nilai berhasil disimpan. Hasil IPK diperbarui di bawah.")</code></pre><button class="salin" type="button">Salin</button></div><ol><li><strong>df_awal</strong> — DataFrame dua kolom (Semester, Nilai) yang dibangun dari data tersimpan. Saat pertama kali, kosong tapi tetap punya header.</li><li><strong>st.data_editor</strong> — tabel interaktif. <code>num_rows="dynamic"</code> memungkinkan tambah/hapus baris dengan tombol +.</li><li><strong>column_config</strong> — validasi di antarmuka: Semester minimal 1 dan berupa bilangan bulat; Nilai berupa dropdown pilihan A–E sehingga tidak mungkin salah ketik.</li><li><strong>key dinamis</strong> — memakai <code>editor_version</code> agar saat reset, tabel dibuat ulang.</li><li>Setelah tombol <strong>Simpan & Hitung IPK</strong> ditekan, <code>validasi_nilai(edited)</code> dipanggil. Jika ada error, ditampilkan; jika bersih, hasilnya disimpan ke <code>nilai_tersimpan</code> — dan UI otomatis rerun menampilkan hasil baru.</li></ol><div class="kotak say"><span class="label">Narasi — diucapkan</span><p><em>“Tabel input bukan tabel HTML biasa, tapi komponen data_editor. Pengguna bisa menambah baris, dan kolom Nilai sudah berupa pilihan A sampai E. Saya tetap memvalidasi di Python sebelum data disimpan.”</em></p></div><h4>e. Hasil: metrik IPK dan Predikat</h4><div class="blok-kode"><pre><code>    st.divider()
+    st.subheader("Hasil Kalkulator")
+    hasil = hitung_ipk(st.session_state.nilai_tersimpan)
+    ada_nilai = hasil["jumlah_mk"] &gt; 0
+
+    with st.container(key="metrik"):
+        m1, m2 = st.columns(2)
+        m1.metric("IPK", f"{hasil['ipk']:.2f}" if ada_nilai else "—", border=True)
+        m2.metric("Predikat", hasil["predikat"] if ada_nilai else "—", border=True)
+
+    if not ada_nilai:
+        st.info("Belum ada nilai yang dihitung...")
+        return</code></pre><button class="salin" type="button">Salin</button></div><p>Hasil selalu dihitung dari <code>nilai_tersimpan</code> (sumber kebenaran), bukan dari tabel editan. Kalau belum ada nilai, ditampilkan kartu berisi “—” dan pesan agar mengisi dulu, lalu <code>return</code> menghentikan sisa halaman.</p><h4>f. Grafik, tabel IPS, dan rekap nilai</h4><div class="blok-kode"><pre><code>    st.subheader("Grafik IPS per Semester")
+    grafik = pd.DataFrame({
+        "Semester": [f"Smt {s['Semester']}" for s in hasil["per_semester"]],
+        "IPS": [s["IPS"] for s in hasil["per_semester"]],
+    }).set_index("Semester")
+    st.bar_chart(grafik, color="#4f46e5", height=300, width="stretch")
+
+    st.subheader("IPS per Semester")
+    tabel_ips = pd.DataFrame([{"Semester": s["Semester"], "IPS": f"{s['IPS']:.2f}"}
+                              for s in hasil["per_semester"]])
+    st.dataframe(tabel_ips, hide_index=True, width="stretch")
+
+    st.subheader("Rekap Nilai")
+    tabel_rincian = pd.DataFrame(hasil["detail"])
+    st.dataframe(tabel_rincian, hide_index=True, width="stretch")</code></pre><button class="salin" type="button">Salin</button></div><ul><li><code>st.bar_chart</code> — grafik batang bawaan Streamlit, otomatis interaktif (hover, dsb.) tanpa JavaScript tambahan.</li><li><code>st.dataframe</code> — menampilkan tabel IPS per semester dan rincian nilai; <code>hide_index=True</code> menyembunyikan kolom indeks.</li></ul><h4>g. Tombol unduh Excel dan CSV</h4><div class="blok-kode"><pre><code>    st.subheader("Unduh Rekap")
+    berkas_excel = buat_excel(st.session_state.profil, hasil)
+    berkas_csv = buat_csv(hasil)
+    d1, d2 = st.columns(2)
+    with d1:
+        st.download_button("Unduh Rekap Excel (.xlsx)", data=berkas_excel,
+                           file_name=_nama_berkas(st.session_state.profil, "xlsx"),
+                           mime=MIME_XLSX, type="primary", width="stretch", key="download_excel")
+    with d2:
+        st.download_button("Unduh CSV", data=berkas_csv,
+                           file_name=_nama_berkas(st.session_state.profil, "csv"),
+                           mime="text/csv;charset=utf-8", width="stretch", key="download_csv")</code></pre><button class="salin" type="button">Salin</button></div><p>Dua file dibuat di memori saat halaman digambar, lalu ditawarkan lewat <code>st.download_button</code> dengan nama file dari NIM. <code>mime</code> memberi tahu browser jenis file (Excel vs CSV), dan <code>key</code> wajib unik karena ada dua tombol di halaman yang sama.</p><div class="kotak say"><span class="label">Narasi — diucapkan</span><p><em>“Hasil akhirnya: dua tombol unduh. File Excel dibuat dengan openpyxl tiga sheet, CSV dibuat dengan pengaman formula, nama file diambil dari NIM, dan semuanya terjadi di memori tanpa file sementara.”</em></p></div><h4>h. Penutup file</h4><div class="blok-kode"><pre><code>if __name__ == "__main__":
+    main()</code></pre><button class="salin" type="button">Salin</button></div><p>Baris terakhir memastikan <code>main()</code> hanya dijalankan langsung saat file ini dieksekusi — bukan saat di-import oleh file lain, misalnya <code>app.py</code> yang melakukan <code>from streamlit_app import main</code> lalu memanggilnya sendiri.</p><div class="kotak tech"><span class="label">Teknis — kalau ditanya</span><p>Urutan lengkap eksekusi saat aplikasi dibuka: streamlit run app.py → app.py import streamlit_app → panggil main() → set_page_config → style → banner → init_state → form profil → data_editor → hitung_ipk → metrik → grafik → tabel → tombol unduh. Setiap klik memicu seluruh rantai ini diulang dari awal — hanya nilai session_state yang bertahan.</p></div></section><section id="bab-7"><h2>6. Cara kerja file-file pendukung (app.py, config.toml, banner, video)<span class="chip">1 menit</span></h2><p>Selain streamlit_app.py, ada beberapa file yang membuat aplikasi berjalan dan tampil rapi:</p><div class="tabel-wrap"><table><thead><tr><th>Berkas</th><th>Peran</th></tr></thead><tbody><tr><td>app.py</td><td>Pintu masuk untuk Streamlit Cloud: hanya <code>from streamlit_app import main</code> lalu memanggil <code>main()</code>.</td></tr><tr><td>requirements.txt</td><td>Daftar pustaka yang harus diinstal (streamlit, pandas, openpyxl).</td></tr><tr><td>.streamlit/config.toml</td><td>Tema: warna utama ungu #4F46E5, latar #F1F3F9, teks #1E293B; toolbar minimal.</td></tr><tr><td>newbanner.jpeg</td><td>Gambar banner paling atas. Dibaca lewat path <code>BANNER</code>; tidak di-upload, tapi file di folder proyek.</td></tr><tr><td>README.md</td><td>Dokumentasi cara menjalankan dan deploy.</td></tr></tbody></table></div><div class="blok-kode"><pre><code># .streamlit/config.toml
+[theme]
+primaryColor = "#4F46E5"
+backgroundColor = "#F1F3F9"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#1E293B"
+font = "sans serif"
+
+[client]
+toolbarMode = "minimal"</code></pre><button class="salin" type="button">Salin</button></div><p>File TOML ini dibaca otomatis oleh Streamlit setiap kali server dijalankan. Warna-warna inilah yang membuat tema keseluruhan konsisten ungu-putih tanpa satu baris CSS pun.</p><div class="kotak warn"><span class="label">Penting</span><p>Nama file gambar case-sensitive di server Linux (Streamlit Cloud). Di Windows <code>NewBanner.JPEG</code> masih terbaca, tetapi di cloud bisa gagal. Pastikan namanya persis <code>newbanner.jpeg</code> (huruf kecil).</p></div><h3>6.1 Video tutorial: bagaimana file video diputar di popup</h3><p>Ini tambahan terbaru: popup <strong>Video Tutorial</strong> tidak lagi berisi link YouTube, melainkan <strong>memutar file video lokal</strong> bernama <code>IMG_1111.MP4</code> yang ada di folder proyek. Cara kerjanya sama seperti banner: file ada di repo, dipanggil lewat path yang aman.</p><div class="tabel-wrap"><table><thead><tr><th>Aspek</th><th>Penjelasan</th></tr></thead><tbody><tr><td>File</td><td><code>IMG_1111.MP4</code> di folder proyek (sekitar 10 MB, durasi 82 detik, codec H.264 + AAC — didukung semua browser modern).</td></tr><tr><td>Konstanta path</td><td><code>VIDEO_TUTORIAL = os.path.join(os.path.dirname(__file__), "IMG_1111.MP4")</code> (baris 36) — tetap ketemu dijalankan dari folder mana pun.</td></tr><tr><td>Pemutar</td><td><code>st.video(VIDEO_TUTORIAL, width="stretch")</code> di dalam <code>@st.dialog(..., width="large")</code> (baris 434–450).</td></tr><tr><td>Fallback 1</td><td>Jika file video tidak ada tetapi <code>TUTORIAL_URL</code> diisi → tampil tombol link ke YouTube.</td></tr><tr><td>Fallback 2</td><td>Jika keduanya tidak ada → tampil pesan info “Video tutorial belum tersedia”.</td></tr><tr><td>Versi statis</td><td><code>index.html</code> memakai tag <code>&lt;video controls&gt;</code> dengan <code>&lt;source src="IMG_1111.MP4"&gt;</code>; video otomatis di-pause saat popup ditutup.</td></tr></tbody></table></div><div class="blok-kode"><pre><code>@st.dialog("Video Tutorial", width="large")
+def _tampilkan_tutorial() -&gt; None:
+    if os.path.exists(VIDEO_TUTORIAL):
+        st.markdown("Tonton video tutorial berikut...")
+        st.video(VIDEO_TUTORIAL, width="stretch")
+    elif TUTORIAL_URL:
+        st.link_button("Tonton Video di YouTube", TUTORIAL_URL, type="primary", width="stretch")
+    else:
+        st.info("Video tutorial belum tersedia. Silakan hubungi pengelola.")</code></pre><button class="salin" type="button">Salin</button></div><div class="kotak say"><span class="label">Narasi — diucapkan</span><p><em>“Untuk video tutorial, saya tidak memakai link YouTube. Filenya saya taruh di folder proyek — namanya IMG_1111.MP4 — lalu diputar langsung di popup dengan st.video. Karena file-nya ikut repo, saat di-deploy ke Streamlit Cloud videonya otomatis ikut ter-deploy juga.”</em></p></div><div class="kotak tip"><span class="label">Tips</span><p>Tunjukkan saat presentasi: aplikasi dibuka → popup Video Tutorial muncul otomatis → tekan play → video berjalan di dalam popup → tutup popup → klik tombol <strong>Video Tutorial</strong> di atas untuk membukanya lagi. Ini demo “upload/embed video” yang meyakinkan.</p></div><div class="kotak warn"><span class="label">Penting</span><p>Saat mengganti video: timpa file <code>IMG_1111.MP4</code> dengan nama yang sama (huruf kecil), lalu reboot app di Streamlit Cloud. Kalau nama file berubah, ubah satu baris di konstanta <code>VIDEO_TUTORIAL</code>. Di GitHub Pages / versi statis, pastikan file <code>IMG_1111.MP4</code> ikut ter-commit di repo.</p></div></section><section id="bab-8"><h2>7. Perbedaan versi Streamlit vs versi statis index.html<span class="chip">1 menit</span></h2><div class="tabel-wrap"><table><thead><tr><th>Aspek</th><th>Streamlit (streamlit_app.py)</th><th>Statis (index.html)</th></tr></thead><tbody><tr><td>Butuh server Python</td><td>Ya — <code>streamlit run app.py</code>, localhost:8501</td><td>Tidak — cukup klik dua kali file HTML di browser</td></tr><tr><td>Hosting</td><td>Streamlit Community Cloud</td><td>GitHub Pages (file statis)</td></tr><tr><td>Penyimpanan data</td><td>st.session_state (hilang saat sesi/tab ditutup)</td><td>localStorage browser (tetap di perangkat)</td></tr><tr><td>UI / komponen</td><td>Komponen bawaan Streamlit (metric, data_editor, bar_chart)</td><td>HTML + CSS + JavaScript ditulis manual</td></tr><tr><td>Excel</td><td>openpyxl (pustaka Python)</td><td>Dibuat sendiri di JavaScript</td></tr><tr><td>Perhitungan</td><td>Python</td><td>JavaScript</td></tr><tr><td>Video tutorial</td><td>st.video() di popup @st.dialog (file IMG_1111.MP4)</td><td>Tag <video controls> dengan source IMG_1111.MP4</td></tr><tr><td>Login</td><td>Tidak ada</td><td>Tidak ada</td></tr></tbody></table></div><div class="kotak say"><span class="label">Narasi — diucapkan</span><p><em>“Saya punya dua versi. Versi Streamlit butuh server Python dan cocok untuk demo lokal atau Streamlit Cloud. Versi statis satu file HTML cukup dibuka browser, cocok untuk GitHub Pages. Logikanya sama, tapi versi statis harus menulis UI dan ekspor Excel sendiri di JavaScript.”</em></p></div></section><section id="bab-9"><h2>8. Alur demo 2 menit + kapan data hilang<span class="chip">1 menit</span></h2><ol><li>Pastikan terminal sudah menjalankan <code>streamlit run app.py</code> dan tab browser sudah terbuka di <code>http://localhost:8501</code>.</li><li>Saat pertama kali dibuka, popup <strong>Video Tutorial</strong> muncul otomatis berisi video <strong>IMG_1111.MP4</strong> yang bisa diputar langsung. Tutup popup (atau tekan Esc).</li><li>Isi <strong>Profil Mahasiswa</strong>: nama, NIM (huruf+angka), prodi → klik <strong>Simpan Profil</strong>.</li><li>Di tabel <strong>Input Nilai</strong>, klik tombol + untuk menambah baris. Contoh cepat: Semester 1 Nilai A; Semester 1 Nilai B; Semester 2 Nilai A; Semester 2 Nilai A.</li><li>Klik <strong>Simpan & Hitung IPK</strong>. Tunjukkan kartu <strong>IPK</strong> dan <strong>Predikat</strong>, grafik batang, tabel IPS per semester, dan rekap nilai.</li><li>Klik <strong>Unduh Rekap Excel (.xlsx)</strong> — buka filenya, tunjukkan tiga sheet: “Profil & Ringkasan”, “IPS per Semester”, “Rincian Nilai”.</li><li>Klik <strong>Kosongkan Data</strong> untuk menunjukkan aplikasi bisa dipakai dari nol (tabel langsung bersih).</li></ol><div class="kotak warn"><span class="label">Penting</span><p>Data di versi Streamlit <strong>hilang saat tab/browser ditutup atau sesi berakhir</strong>, karena disimpan di session_state (memori server), bukan database. Karena itu tombol unduh Excel/CSV penting: itu cara menyimpan rekap secara permanen. Kalau mau data bertahan di browser, gunakan versi statis yang memakai localStorage.</p></div><div class="kotak tip"><span class="label">Tips</span><p>Hitung duluan contoh angkanya agar percaya diri: Semester 1 (A=4.0, B=3.0) → IPS (4.0+3.0)/2 = <strong>3.50</strong>. Semester 2 (A=4.0, A=4.0) → IPS <strong>4.00</strong>. IPK = (4.0+3.0+4.0+4.0) ÷ 4 = <strong>3.75</strong>, predikat <strong>Cumlaude</strong> (karena ≥ 3.51).</p></div></section><section id="bab-10"><h2>9. Tanya jawab yang paling mungkin muncul<span class="chip">2 menit</span></h2><div class="qa"><div class="qa-item"><div class="t">Apa itu Streamlit, dan kenapa pakai itu?</div><div class="j">Streamlit adalah pustaka Python untuk membuat aplikasi web tanpa menulis HTML/CSS/JS. Dipakai karena proyek ini berupa input data, perhitungan, tabel, grafik, dan unduh file — semua sudah tersedia sebagai komponen siap pakai.</div></div><div class="qa-item"><div class="t">Kok kode Python bisa tampil di browser?</div><div class="j">Karena streamlit run menyalakan server HTTP lokal di localhost:8501. Browser membuka alamat itu, server menjalankan file Python dan mengirim perintah tampilan lewat WebSocket ke frontend Streamlit di browser, lalu frontend menggambar HTML-nya. Setiap klik memicu script dijalankan ulang.</div></div><div class="qa-item"><div class="t">Apa itu requirements.txt?</div><div class="j">Daftar pustaka Python yang dibutuhkan proyek (streamlit, pandas, openpyxl) beserta versi minimalnya. Cukup jalankan pip install -r requirements.txt untuk memasang semuanya.</div></div><div class="qa-item"><div class="t">Apa itu virtual environment?</div><div class="j">Folder terpisah (.venv) berisi Python dan pustaka khusus satu proyek, supaya dependensi antarproyek tidak bentrok. Dibuat dengan python -m venv .venv lalu diaktifkan sebelum install dan menjalankan aplikasi.</div></div><div class="qa-item"><div class="t">Kenapa app.py dan streamlit_app.py dipisah?</div><div class="j">Streamlit Cloud mencari nama app.py sebagai main file. app.py hanya memanggil main() dari streamlit_app.py, sehingga seluruh logika tetap rapi di satu file.</div></div><div class="qa-item"><div class="t">Kenapa IPK di aplikasi ini hanya rata-rata bobot nilai, bukan pakai SKS?</div><div class="j">Karena input sengaja dibuat sederhana: satu baris = satu mata kuliah, tanpa kolom SKS. Semua MK dianggap berbobot sama (1 SKS), sehingga IPK = total bobot ÷ jumlah MK. Kalau nanti perlu SKS, tinggal tambah kolom SKS, kalikan bobot × SKS, dan jumlahkan SKS-nya.</div></div><div class="qa-item"><div class="t">Kenapa data hilang setelah tab ditutup?</div><div class="j">Karena data disimpan di st.session_state, yaitu memori satu sesi di server. Untuk menyimpan permanen, pengguna mengunduh rekap Excel/CSV. Versi statis menyimpan di localStorage sehingga tetap ada di perangkat.</div></div><div class="qa-item"><div class="t">Apakah bisa dipakai banyak orang sekaligus?</div><div class="j">Bisa. Setiap pengunjung mendapat sesi Streamlit sendiri, jadi data antar pengguna tidak tercampur.</div></div><div class="qa-item"><div class="t">Kenapa banner bisa muncul di atas halaman?</div><div class="j">Karena file gambar newbanner.jpeg ada di folder proyek dan dipanggil lewat st.image() dengan path yang dibentuk dari os.path.dirname(__file__). Bukan upload — gambar ikut dalam repo, lalu di-deploy bersama aplikasi. Video tutorial bekerja dengan cara yang sama: file IMG_1111.MP4 diputar lewat st.video().</div></div><div class="qa-item"><div class="t">Kenapa videonya bisa diputar di dalam aplikasi, bukan link YouTube?</div><div class="j">Karena file IMG_1111.MP4 ada di folder proyek dan dipanggil dengan st.video(VIDEO_TUTORIAL, width="stretch") di dalam popup @st.dialog. Streamlit menyediakan pemutar video bawaan (play, volume, fullscreen), jadi pengguna tidak perlu pindah ke YouTube. Kalau file tidak ada, aplikasi otomatis fallback ke tombol link TUTORIAL_URL.</div></div><div class="qa-item"><div class="t">Berapa ukuran video dan apakah aman untuk deploy?</div><div class="j">Sekitar 10 MB, durasi 82 detik, format MP4 H.264/AAC yang didukung semua browser. Ikut ter-commit di GitHub dan terbaca oleh Streamlit Cloud; tidak perlu layanan hosting video terpisah.</div></div><div class="qa-item"><div class="t">Kenapa CSS-nya ditulis lewat st.markdown, bukan cara biasa?</div><div class="j">Karena Streamlit tidak menyediakan API resmi untuk semua pengaturan tampilan (misalnya sudut membulat kartu atau perilaku banner di HP). CSS disuntikkan dengan unsafe_allow_html=True dan dikirim satu baris agar tidak terpotong parser markdown.</div></div><div class="qa-item"><div class="t">Apakah aman kalau pengguna menulis teks berawalan = ?</div><div class="j">Aman. Di Excel sel dipaksa bertipe teks (data_type = "s"), dan di CSV diberi awalan apostrof. Jadi teks seperti =1+1 tidak dieksekusi sebagai formula.</div></div><div class="qa-item"><div class="t">Bagaimana cara mengubah bobot nilai atau ambang predikat?</div><div class="j">Bobot ada di konstanta BOBOT di bagian atas streamlit_app.py. Ambang predikat ada di fungsi predikat(). Satu tempat, tidak tersebar.</div></div><div class="qa-item"><div class="t">Kalau mau deploy online, bagaimana?</div><div class="j">Push repo ke GitHub, buka share.streamlit.io, buat app baru dengan main file app.py. Streamlit Cloud membaca requirements.txt otomatis lalu menjalankan aplikasinya. Catatan: versi statis index.html tidak bisa menjalankan Streamlit; itu untuk GitHub Pages.</div></div><div class="qa-item"><div class="t">Apa bagian tersulit pengerjaan?</div><div class="j">Menyesuaikan CSS agar banner tampil utuh di laptop dan HP tanpa terpotong, serta menjaga agar CSS tidak terpotong parser markdown Streamlit. Selain itu, menyeimbangkan validasi antarmuka dan validasi Python.</div></div></div></section><section id="bab-11"><h2>10. Penutup<span class="chip">30 detik</span></h2><div class="kotak say"><span class="label">Narasi — diucapkan</span><p><em>“Kesimpulannya, aplikasi ini adalah kalkulator IPS/IPK berbasis Streamlit yang menghitung otomatis, menampilkan grafik, mengekspor rekap Excel tiga sheet, dan punya video tutorial yang diputar langsung di popup. Kode dibagi menjadi beberapa bagian jelas: perhitungan, validasi, ekspor, tampilan, video tutorial, dan alur utama di main(). Semua berjalan di server Python lokal dan diakses lewat browser di localhost:8501. Terima kasih, saya siap menjawab pertanyaan.”</em></p></div></section><section id="bab-12"><h2>Lampiran A. Cheat sheet perintah dan lokasi ubahan<span class="chip">referensi</span></h2><div class="tabel-wrap"><table><thead><tr><th>Kebutuhan</th><th>Perintah / lokasi</th></tr></thead><tbody><tr><td>Membuat virtual environment</td><td><code>python -m venv .venv</code></td></tr><tr><td>Mengaktifkan (Windows)</td><td><code>.venv\Scripts\activate</code></td></tr><tr><td>Mengaktifkan (Linux/macOS)</td><td><code>source .venv/bin/activate</code></td></tr><tr><td>Install pustaka</td><td><code>pip install -r requirements.txt</code></td></tr><tr><td>Menjalankan aplikasi</td><td><code>streamlit run app.py</code></td></tr><tr><td>Membuka di browser</td><td><code>http://localhost:8501</code></td></tr><tr><td>Membuka versi statis</td><td>Klik dua kali index.html</td></tr><tr><td>Mengganti banner</td><td>Timpa newbanner.jpeg (huruf kecil), lalu Ctrl+F5</td></tr><tr><td>Mengganti video tutorial</td><td>Timpa file IMG_1111.MP4 (atau ubah VIDEO_TUTORIAL di streamlit_app.py)</td></tr><tr><td>Link YouTube cadangan</td><td>TUTORIAL_URL di streamlit_app.py (baris 34)</td></tr><tr><td>Mengubah tema warna</td><td>.streamlit/config.toml</td></tr><tr><td>Mengubah bobot nilai</td><td>Konstanta BOBOT (baris 30)</td></tr><tr><td>Mengubah ambang predikat</td><td>Fungsi predikat() (baris 54)</td></tr><tr><td>Deploy online</td><td>share.streamlit.io → main file app.py</td></tr></tbody></table></div></section><section id="bab-13"><h2>Lampiran B. Peta fungsi di streamlit_app.py (baris 1–647)<span class="chip">referensi</span></h2><div class="tabel-wrap"><table><thead><tr><th>Baris</th><th>Fungsi / bagian</th><th>Tugas</th></tr></thead><tbody><tr><td>12–24</td><td>Import</td><td>Memuat csv, io, math, os, re, pandas, streamlit, openpyxl.</td></tr><tr><td>30–47</td><td>Konstanta</td><td>BOBOT, DAFTAR_NILAI, MIME_XLSX, TUTORIAL_URL, VIDEO_TUTORIAL, path BANNER, style Excel.</td></tr><tr><td>54–65</td><td>predikat()</td><td>Menentukan Cumlaude sampai Kurang dari angka IPK.</td></tr><tr><td>66–113</td><td>hitung_ipk()</td><td>Menghitung IPS per semester, IPK, jumlah MK, predikat; mengembalikan detail.</td></tr><tr><td>114–136</td><td>_kosong(), _int_positif()</td><td>Deteksi sel kosong (None/spasi/NaN) dan bilangan bulat positif valid.</td></tr><tr><td>137–175</td><td>validasi_nilai()</td><td>Mengembalikan baris bersih + daftar error per baris.</td></tr><tr><td>176–198</td><td>_sel_csv(), buat_csv()</td><td>Menyusun CSV ber-BOM dengan pengaman formula injection.</td></tr><tr><td>199–276</td><td>_isi_sel, _header, _lebar_kolom, buat_excel</td><td>Workbook 3 sheet: profil & ringkasan, IPS per semester, rincian nilai.</td></tr><tr><td>277–421</td><td>_CSS_HALAMAN, _style_halaman()</td><td>CSS kustom disuntik via st.markdown (satu baris, unsafe_allow_html).</td></tr><tr><td>422–433</td><td>_tampilkan_banner()</td><td>Menampilkan newbanner.jpeg selebar kontainer, dengan cek file ada.</td></tr><tr><td>434–450</td><td>_tampilkan_tutorial()</td><td>Popup @st.dialog video tutorial; memutar IMG_1111.MP4 dengan st.video().</td></tr><tr><td>451–461</td><td>_flash()</td><td>Menampilkan pesan sekali-tampil dari session_state.</td></tr><tr><td>462–476</td><td>_init_state()</td><td>Inisialisasi profil, nilai_tersimpan, editor_version, input profil.</td></tr><tr><td>477–487</td><td>_kosongkan_data()</td><td>Reset state + naikkan editor_version + flash + st.rerun().</td></tr><tr><td>488–492</td><td>_nama_berkas()</td><td>Nama file unduhan bersih dari NIM.</td></tr><tr><td>493–645</td><td>main()</td><td>Menyusun seluruh halaman: konfigurasi, banner, tombol, form, tabel, hasil, grafik, unduh.</td></tr><tr><td>646–647</td><td>if __name__ == '__main__'</td><td>Menjalankan main() saat file dieksekusi langsung.</td></tr></tbody></table></div></section><section id="bab-14"><h2>Lampiran C. Rencana waktu presentasi 15 menit<span class="chip">referensi</span></h2><div class="tabel-wrap"><table><thead><tr><th>Menit</th><th>Kegiatan</th></tr></thead><tbody><tr><td>0–2</td><td>Pembukaan + apa itu Streamlit (Bab 0)</td></tr><tr><td>2–4</td><td>Kenapa bisa diakses di browser (Bab 1)</td></tr><tr><td>4–5</td><td>requirements.txt (Bab 2) + virtual environment (Bab 3) + cara bikin project web (Bab 4)</td></tr><tr><td>5–11</td><td>Bedah kode streamlit_app.py dari atas ke bawah (Bab 5)</td></tr><tr><td>11–12</td><td>File pendukung + versi statis (Bab 6–7)</td></tr><tr><td>12–14</td><td>Demo langsung (Bab 8)</td></tr><tr><td>14–15</td><td>Q&A + penutup (Bab 9–10)</td></tr></tbody></table></div></section><section id="bab-15"><h2>Lampiran D. Checklist 5 menit sebelum presentasi<span class="chip">referensi</span></h2><ol><li>Terminal sudah menjalankan <code>streamlit run app.py</code> dan tab browser sudah terbuka di <code>http://localhost:8501</code> (jangan menjalankannya saat tampil di depan).</li><li>Sudah coba isi profil, tambah 2–4 baris nilai, klik Simpan & Hitung, dan memastikan IPK serta predikat muncul benar.</li><li>Sudah coba klik <strong>Unduh Rekap Excel</strong> dan memastikan file .xlsx terbuka dengan tiga sheet.</li><li>File <code>newbanner.jpeg</code> ada di folder yang sama dengan streamlit_app.py dan tampil di paling atas.</li><li>Popup <strong>Video Tutorial</strong> sudah dicoba: video <code>IMG_1111.MP4</code> berputar di dalam popup (atau link YouTube tampil bila video tidak ada).</li><li>Coba klik <strong>Kosongkan Data</strong> untuk memastikan tabel input kembali bersih.</li><li>Perkecil jendela browser sekali untuk menunjukkan tampilan HP (kartu metrik menumpuk, banner penuh).</li><li>Tutup tab/notifikasi lain; perbesar font browser (Ctrl + +) agar audiens bisa membaca.</li><li>Siapkan jawaban singkat untuk: apa itu Streamlit, kenapa bisa di browser, requirements.txt, virtual environment.</li></ol></section>
+  </main>
+</div>
+
+<footer>Script presentasi Streamlit · dibuat untuk presentasi proyek Kalkulator IPK</footer>
+
+<script>
+(function () {
+  var bar = document.getElementById("progress");
+  var tautan = Array.prototype.slice.call(document.querySelectorAll(".toc a"));
+  var bagian = tautan.map(function (a) { return document.querySelector(a.getAttribute("href")); });
+  function perbarui() {
+    var aktif = 0;
+    bagian.forEach(function (s, i) {
+      if (s && s.getBoundingClientRect().top <= 120) aktif = i;
+    });
+    tautan.forEach(function (a, i) { a.classList.toggle("aktif", i === aktif); });
+    var total = document.documentElement.scrollHeight - window.innerHeight;
+    bar.style.width = (total > 0 ? (window.scrollY / total) * 100 : 0) + "%";
+  }
+  document.addEventListener("scroll", perbarui, { passive: true });
+  window.addEventListener("resize", perbarui);
+  perbarui();
+  document.querySelectorAll(".salin").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var pre = btn.parentNode.querySelector("pre");
+      var teks = pre ? pre.innerText : "";
+      var selesai = function () {
+        btn.textContent = "Tersalin";
+        setTimeout(function () { btn.textContent = "Salin"; }, 1400);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(teks).then(selesai, function () {});
+      } else {
+        var ta = document.createElement("textarea");
+        ta.value = teks; document.body.appendChild(ta); ta.select();
+        try { document.execCommand("copy"); selesai(); } catch (e) {}
+        ta.remove();
+      }
+    });
+  });
+})();
+</script>
+</body>
+</html>
