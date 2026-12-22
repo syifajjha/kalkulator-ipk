@@ -349,18 +349,25 @@ _CSS_HALAMAN = """
           }
           [data-testid="stImage"], [data-testid="stImageContainer"] { margin: 0 !important; }
           /* Kunci ukuran gambar: lebar penuh, TINGGI MENGIKUTI RASIO ASLI.
-             Dengan `object-fit: contain` + `height: auto`, gambar tidak mungkin
-             terpotong maupun di-zoom, apa pun orientasi layarnya. */
+             Gambar dipaksa tampil UTUH: `object-fit: contain` + `height: auto`,
+             tanpa max-height, tanpa aspect-ratio, tanpa clip-path, tanpa sudut
+             membulat. Jadi tidak ada satu piksel pun yang terpotong. */
+          [data-testid="stImage"],
+          [data-testid="stImageContainer"] { max-height: none !important; overflow: visible !important; }
           [data-testid="stImage"] img {
             display: block;
             width: 100% !important;
             height: auto !important;
             max-height: none !important;
+            max-width: 100% !important;
+            aspect-ratio: auto !important;
             object-fit: contain !important;
             object-position: center !important;
+            clip-path: none !important;
+            border-radius: 0 !important;
           }
-          /* Sudut banner dibulatkan halus agar menyatu dengan kartu di bawahnya */
-          .st-key-banner { overflow: hidden; border-radius: 14px; }
+          /* Wadah banner: jangan memotong apa pun (tanpa overflow hidden / radius) */
+          .st-key-banner { overflow: visible !important; border-radius: 0 !important; }
           /* Hilangkan padding/margin atas judul agar dekat ke banner */
           h1,
           [data-testid="stHeading"]:has(h1) {
@@ -386,8 +393,9 @@ _CSS_HALAMAN = """
               /* Streamlit memasang max-width:100% pada container -> harus dilepas,
                  kalau tidak lebar tetap terpotong padding halaman. */
               max-width: none !important;
-              margin-bottom: -0.5rem !important;   /* rapatkan banner ke teks di bawahnya */
-              border-radius: 0 !important;         /* di HP banner menempel tepi layar */
+              margin-bottom: 0 !important;         /* jangan dorong/overlap banner */
+              overflow: visible !important;
+              border-radius: 0 !important;         /* tanpa sudut membulat: tidak ada yang terpotong */
             }
           }
 """
