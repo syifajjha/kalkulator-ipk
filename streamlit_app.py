@@ -33,12 +33,10 @@ MIME_XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 TUTORIAL_URL = ""  # Isi dengan URL video tutorial yang benar
 
 # Banner paling atas (path aman dari lokasi file, tetap jalan dari folder lain).
-# Dua versi gambar: lanskap (layar lebar) dan potret (HP tegak), supaya
-# gambar tidak pernah dipotong/di-zoom. Kalau file potret belum ada,
-# versi lanskap dipakai untuk keduanya.
+# Satu gambar dipakai untuk semua orientasi layar; tingginya mengikuti rasio
+# asli gambar sehingga tidak pernah terpotong / di-zoom.
 _DIR_APP = os.path.dirname(__file__)
-BANNER_LANSKAP = os.path.join(_DIR_APP, "banner.jpeg")
-BANNER_POTRET = os.path.join(_DIR_APP, "banner_potrait.jpeg")
+BANNER_PATH = os.path.join(_DIR_APP, "banner.jpeg")
 
 DEMO_PROFIL = {
     "nama": "Budi Santoso",
@@ -343,7 +341,7 @@ _CSS_HALAMAN = """
           .stButton > button, .stDownloadButton > button { border-radius: 10px; font-weight: 600; }
           .stCaption, [data-testid="stCaptionContainer"] { color: #64748b; }
 
-          /* --- BANNER: versi potret & lanskap, SELALU utuh (tanpa crop/zoom) --- */
+          /* --- BANNER: satu gambar, SELALU utuh (tanpa crop/zoom) --- */
           /* Sembunyikan wadah <style> agar tidak menyisakan jarak di atas banner */
           .app-style, [data-testid="stElementContainer"]:has(.app-style) {
             display: none !important;
@@ -359,14 +357,6 @@ _CSS_HALAMAN = """
             max-height: none !important;
             object-fit: contain !important;
             object-position: center !important;
-          }
-          /* Default (layar lebar / HP landscape): tampilkan versi lanskap */
-          .st-key-banner_potret { display: none !important; }
-          .st-key-banner_lanskap { display: block !important; }
-          /* Layar tegak (HP potrait): ganti ke versi potret */
-          @media (orientation: portrait) {
-            .st-key-banner_potret { display: block !important; }
-            .st-key-banner_lanskap { display: none !important; }
           }
           /* Hilangkan padding/margin atas judul agar dekat ke banner */
           h1,
@@ -384,10 +374,9 @@ _CSS_HALAMAN = """
             }
             /* Banner selebar layar (menembus padding kiri/kanan halaman).
                width calc wajib: flex item tidak otomatis melebar oleh margin negatif.
-               CATATAN: selector memakai kelas kunci kontainer (.st-key-banner_*)
-               karena Streamlit 1.50+ tidak lagi memakai testid stElementContainer. */
-            .st-key-banner_potret,
-            .st-key-banner_lanskap {
+               Selector memakai nama kunci kontainer (.st-key-banner) karena
+               Streamlit 1.50+ tidak lagi memakai testid stElementContainer. */
+            .st-key-banner {
               margin-left: -0.75rem !important;
               margin-right: -0.75rem !important;
               width: calc(100% + 1.5rem) !important;
@@ -416,20 +405,16 @@ def _style_halaman() -> None:
 
 
 def _tampilkan_banner() -> None:
-    """Pasang banner sesuai orientasi layar (potret / lanskap).
+    """Pasang banner paling atas (satu gambar, semua orientasi layar).
 
-    Kedua versi gambar dirender, lalu CSS (lihat _CSS_HALAMAN) menyembunyikan
-    salah satunya: layar tegak memakai banner potret, layar lebar memakai
-    banner lanskap. Gambar tampil utuh dengan rasio aslinya, tanpa crop/zoom.
+    Dibungkus kontainer ber-key `banner` supaya CSS bisa membuatnya selebar
+    layar di HP (lihat _CSS_HALAMAN). Tinggi gambar mengikuti rasio asli,
+    jadi tidak pernah terpotong maupun di-zoom.
     """
-    if not (os.path.exists(BANNER_LANSKAP) or os.path.exists(BANNER_POTRET)):
+    if not os.path.exists(BANNER_PATH):
         return
-    potret = BANNER_POTRET if os.path.exists(BANNER_POTRET) else BANNER_LANSKAP
-    lanskap = BANNER_LANSKAP if os.path.exists(BANNER_LANSKAP) else BANNER_POTRET
-    with st.container(key="banner_potret"):
-        st.image(potret, width="stretch")
-    with st.container(key="banner_lanskap"):
-        st.image(lanskap, width="stretch")
+    with st.container(key="banner"):
+        st.image(BANNER_PATH, width="stretch")
 
 
 @st.dialog("Video Tutorial")
