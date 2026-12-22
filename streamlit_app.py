@@ -24,7 +24,7 @@ from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
 # ---------------------------------------------------------------------------
-# KONSTANTA & DATA DEMO
+# KONSTANTA
 # ---------------------------------------------------------------------------
 
 BOBOT = {"A": 4.0, "AB": 3.5, "B": 3.0, "BC": 2.5, "C": 2.0, "D": 1.0, "E": 0.0}
@@ -38,21 +38,6 @@ TUTORIAL_URL = ""  # Isi dengan URL video tutorial yang benar
 # tanpa perlu versi potret terpisah. Gambar SELALU tampil utuh (tanpa crop).
 _DIR_APP = os.path.dirname(__file__)
 BANNER = os.path.join(_DIR_APP, "newbanner.jpeg")
-
-DEMO_PROFIL = {
-    "nama": "Budi Santoso",
-    "nim": "2024001",
-    "prodi": "Teknik Informatika",
-}
-
-DEMO_NILAI = [
-    {"Semester": 1, "Nilai": "A"},
-    {"Semester": 1, "Nilai": "B"},
-    {"Semester": 1, "Nilai": "A"},
-    {"Semester": 2, "Nilai": "AB"},
-    {"Semester": 2, "Nilai": "A"},
-    {"Semester": 2, "Nilai": "B"},
-]
 
 HEADER_FILL = PatternFill("solid", fgColor="4F46E5")
 HEADER_FONT = Font(bold=True, color="FFFFFF")
@@ -177,7 +162,7 @@ def validasi_nilai(df: pd.DataFrame) -> tuple[list[dict], list[str]]:
             })
 
     if not baris_bersih and not error:
-        error.append("Tambahkan minimal satu mata kuliah, atau muat akun demo.")
+        error.append("Tambahkan minimal satu mata kuliah terlebih dahulu.")
 
     return baris_bersih, error
 
@@ -463,20 +448,6 @@ def _init_state() -> None:
         st.session_state.in_prodi = st.session_state.profil["prodi"]
 
 
-def _muat_demo() -> None:
-    st.session_state.profil = dict(DEMO_PROFIL)
-    st.session_state.in_nama = DEMO_PROFIL["nama"]
-    st.session_state.in_nim = DEMO_PROFIL["nim"]
-    st.session_state.in_prodi = DEMO_PROFIL["prodi"]
-    st.session_state.nilai_tersimpan = [dict(n) for n in DEMO_NILAI]
-    st.session_state.editor_version += 1
-    st.session_state.flash = (
-        "success",
-        "Akun demo berhasil dimuat. Silakan lihat hasil IPK dan coba unduh rekap Excel.",
-    )
-    st.rerun()
-
-
 def _kosongkan_data() -> None:
     st.session_state.profil = {"nama": "", "nim": "", "prodi": ""}
     st.session_state.in_nama = ""
@@ -510,12 +481,9 @@ def main() -> None:
         "isi profil dan nilai, lalu unduh rekap Excel."
     )
 
-    kolom_demo, kolom_video, kolom_reset, kolom_catatan = st.columns(
-        [1.2, 1, 1, 2.3], vertical_alignment="center"
+    kolom_video, kolom_reset, kolom_catatan = st.columns(
+        [1, 1, 2.3], vertical_alignment="center"
     )
-    with kolom_demo:
-        if st.button("Muat Akun Demo", type="primary", width="stretch", key="btn_demo"):
-            _muat_demo()
     with kolom_video:
         if st.button("Video Tutorial", width="stretch", key="btn_tutorial"):
             _tampilkan_tutorial()
@@ -595,8 +563,8 @@ def main() -> None:
 
     if not ada_nilai:
         st.info(
-            "Belum ada nilai yang dihitung. Tambahkan nilai di tabel di atas, "
-            "atau klik **Muat Akun Demo** untuk melihat contoh lengkap."
+            "Belum ada nilai yang dihitung. Tambahkan baris di tabel Input Nilai "
+            "di atas, lalu klik **Simpan & Hitung IPK**."
         )
         st.caption("Data tersimpan di sesi Streamlit ini. Unduh Excel untuk menyimpan rekap.")
         return

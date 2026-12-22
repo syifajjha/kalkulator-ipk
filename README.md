@@ -11,15 +11,14 @@ URL video tutorial diatur di:
 - `index.html` → konstanta `URL_VIDEO_TUTORIAL`
 - `streamlit_app.py` → konstanta `TUTORIAL_URL`
 
-## Akun demo
+## Penggunaan
 
-Karena tidak ada login, akun demo disediakan sebagai data contoh. Klik tombol
-**Muat Akun Demo** untuk memuat profil dan nilai contoh:
+Tanpa login: isi **Profil Mahasiswa**, tambahkan baris pada tabel **Input Nilai**
+(satu baris = satu mata kuliah, cukup Semester dan Nilai), lalu klik
+**Simpan & Hitung IPK**. Hasil IPK, predikat, grafik IPS, dan unduhan rekap
+(Excel/CSV) muncul di bawahnya.
 
-- Nama: Budi Santoso
-- NIM: 2024001
-- Program Studi: Teknik Informatika
-- IPK demo: 3.58 — Cumlaude
+Tombol **Kosongkan Data** menghapus semua isian untuk mulai dari awal.
 
 Setiap baris pada tabel nilai = **satu mata kuliah**; user hanya mengisi
 **Semester** dan **Nilai**. Karena SKS tidak diinput, semua mata kuliah
