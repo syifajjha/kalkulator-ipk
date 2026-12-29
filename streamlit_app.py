@@ -66,8 +66,8 @@ def predikat(ipk: float) -> str:
 def hitung_ipk(daftar: list[dict]) -> dict:
     """Hitung IPS per semester dan IPK dari daftar nilai yang valid.
 
-    Setiap baris = satu mata kuliah, jadi semua mata kuliah berbobot sama
-    (1 SKS): IPK adalah rata-rata bobot nilai.
+    Setiap baris = satu nilai, dan semua nilai berbobot sama:
+    IPK adalah rata-rata bobot nilai.
     """
     per_semester: dict[int, dict] = {}
     total_bobot = 0.0
@@ -85,27 +85,27 @@ def hitung_ipk(daftar: list[dict]) -> dict:
             "Bobot": bobot,
         })
         if semester not in per_semester:
-            per_semester[semester] = {"Semester": semester, "total_bobot": 0.0, "jumlah_mk": 0}
+            per_semester[semester] = {"Semester": semester, "total_bobot": 0.0, "jumlah_nilai": 0}
         item = per_semester[semester]
         item["total_bobot"] += bobot
-        item["jumlah_mk"] += 1
+        item["jumlah_nilai"] += 1
 
     ips = []
     for semester in sorted(per_semester):
         item = per_semester[semester]
         ips.append({
             "Semester": semester,
-            "IPS": item["total_bobot"] / item["jumlah_mk"] if item["jumlah_mk"] else 0.0,
+            "IPS": item["total_bobot"] / item["jumlah_nilai"] if item["jumlah_nilai"] else 0.0,
         })
 
-    jumlah_mk = len(detail)
-    ipk = total_bobot / jumlah_mk if jumlah_mk else 0.0
+    jumlah_nilai = len(detail)
+    ipk = total_bobot / jumlah_nilai if jumlah_nilai else 0.0
     detail.sort(key=lambda x: x["Semester"])
 
     return {
         "ipk": ipk,
-        "jumlah_mk": jumlah_mk,
-        "predikat": predikat(ipk) if jumlah_mk else "—",
+        "jumlah_nilai": jumlah_nilai,
+        "predikat": predikat(ipk) if jumlah_nilai else "—",
         "per_semester": ips,
         "detail": detail,
     }
@@ -164,7 +164,7 @@ def validasi_nilai(df: pd.DataFrame) -> tuple[list[dict], list[str]]:
             })
 
     if not baris_bersih and not error:
-        error.append("Tambahkan minimal satu mata kuliah terlebih dahulu.")
+        error.append("Tambahkan minimal satu baris nilai terlebih dahulu.")
 
     return baris_bersih, error
 
@@ -580,7 +580,7 @@ def main() -> None:
     st.divider()
     st.subheader("Hasil Kalkulator")
     hasil = hitung_ipk(st.session_state.nilai_tersimpan)
-    ada_nilai = hasil["jumlah_mk"] > 0
+    ada_nilai = hasil["jumlah_nilai"] > 0
 
     with st.container(key="metrik"):
         m1, m2 = st.columns(2)

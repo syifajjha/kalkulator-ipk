@@ -14,15 +14,15 @@ URL video tutorial diatur di:
 ## Penggunaan
 
 Tanpa login: isi **Profil Mahasiswa**, tambahkan baris pada tabel **Input Nilai**
-(satu baris = satu mata kuliah, cukup Semester dan Nilai), lalu klik
+(satu baris = satu nilai, cukup Semester dan Nilai), lalu klik
 **Simpan & Hitung IPK**. Hasil IPK, predikat, grafik IPS, dan unduhan rekap
 (Excel/CSV) muncul di bawahnya.
 
 Tombol **Kosongkan Data** menghapus semua isian untuk mulai dari awal.
 
-Setiap baris pada tabel nilai = **satu mata kuliah**; user hanya mengisi
-**Semester** dan **Nilai**. Karena SKS tidak diinput, semua mata kuliah
-dianggap berbobot sama (1 SKS), sehingga IPK = rata-rata bobot nilai.
+Setiap baris pada tabel nilai = **satu nilai**; user hanya mengisi
+**Semester** dan **Nilai**. Karena SKS tidak diinput, semua nilai
+dianggap berbobot sama, sehingga IPK = rata-rata bobot nilai.
 
 ## Menjalankan versi Streamlit
 
